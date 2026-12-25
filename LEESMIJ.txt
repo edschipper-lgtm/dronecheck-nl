@@ -1,1 +1,1 @@
-DroneCheck NL v1.0: LVNL zonehoogten in voet en meter, activering onbekend tenzij officieel bevestigd; GoDrone iframe-proef met externe fallback. Upload alle webbestanden in hoofdmap van GitHub Pages.
+DroneCheck NL v1.0.1: GoDrone-knop opent eerst het ingebouwde venster. Indien GoDrone framing blokkeert, gebruik Open extern. Overige v1.0-functies behouden.

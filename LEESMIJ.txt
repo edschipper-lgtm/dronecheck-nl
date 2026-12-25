@@ -1,5 +1,1 @@
-DroneCheck NL 2.0 - eenvoudige versie
-Upload index.html, app.js, sw.js en manifest.webmanifest naar de hoofdmap van GitHub Pages.
-Bestaande droneprofielen in localStorage blijven behouden.
-Dit is een veiligheidsbewuste MVP: groen of rood wordt NIET automatisch gegeven zolang live NOTAMs, operationele voorwaarden en toestemmingen niet volledig kunnen worden vastgesteld. Oranje betekent nog niet vliegen op basis van deze controle.
-LVNL-puntcontrole wordt live uitgevoerd. Geen automatische 5-km-routevrijgave. Externe bronnen via links onder Meer informatie.
+DroneCheck NL 2.1: kaart hersteld. Blauwe cirkel 1/3/5/10 km; klik op kaart of sleep marker om vlieglocatie te kiezen. Datum en tijd blijven instelbaar. De LVNL-beoordeling geldt alleen voor het middelpunt, niet voor de volledige cirkel. De kaart gebruikt Leaflet en OpenStreetMap en vereist internet. Actuele NOTAMs en toestemming worden niet automatisch bevestigd; oranje betekent nog niet vliegen. Upload alle bestanden naar de hoofdmap van GitHub Pages.

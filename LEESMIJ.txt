@@ -1,4 +1,5 @@
-DroneCheck NL 1.7
-Upload alle bestanden in deze ZIP naar de hoofdmap van je GitHub Pages repository. Laat de bestaande icoonbestanden staan.
-Nieuw: invoer geplande vlieghoogte AGL; geschatte terreinhoogte Open-Meteo; veilige vergelijking met LVNL-ondergrenzen alleen bij bekende FT/MSL-hoogtes; onbekende FL/STD-referenties worden NIET als exacte meters geïnterpreteerd; bron- en NOTAM-checklist; Nederlandse interface en uitleg van herkende termen; GPS-cirkel, weer, dronebeheer, OCR.
-LET OP: de OCR vervangt slechts een beperkt aantal herkenbare termen. Geen volautomatische volledige vertaling van vrije luchtvaartteksten. Geen officiële toestemming of automatische NOTAM-activering.
+DroneCheck NL 1.8
+Upload alle bestanden naar de hoofdmap van GitHub Pages.
+Nieuw: uitleg18.js vertaalt de gestructureerde LVNL-hoogtegegevens naar begrijpelijk Nederlands.
+Let op: eAIP, Aeret en GoDrone worden niet automatisch volledig vertaald of uitgelezen. Screenshot-OCR blijft nodig.
+NOTAMs, activering, klaring en vliegtoestemming worden niet automatisch geverifieerd.

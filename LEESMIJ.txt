@@ -1,4 +1,4 @@
-DroneCheck NL v1.6
-Upload index.html, app.js, catalog.json, sw.js en manifest.webmanifest naar de hoofdmap van je GitHub Pages repository. Laat je bestaande iconen staan.
-De modellenlijst is een lokale momentopname van internetbronnen (EASA/DJI), geen live synchronisatie. C-klasse wordt automatisch gekozen bij eenduidige modellen; bij meerdere klassen moet de gebruiker het eigen label bevestigen.
-LVNL/PDOK-overlap binnen zoekcirkel van 5 km; brongegevens zijn niet hetzelfde als actuele activering of toestemming. NOTAMs worden niet automatisch gevalideerd.
+DroneCheck NL 1.7
+Upload alle bestanden in deze ZIP naar de hoofdmap van je GitHub Pages repository. Laat de bestaande icoonbestanden staan.
+Nieuw: invoer geplande vlieghoogte AGL; geschatte terreinhoogte Open-Meteo; veilige vergelijking met LVNL-ondergrenzen alleen bij bekende FT/MSL-hoogtes; onbekende FL/STD-referenties worden NIET als exacte meters geïnterpreteerd; bron- en NOTAM-checklist; Nederlandse interface en uitleg van herkende termen; GPS-cirkel, weer, dronebeheer, OCR.
+LET OP: de OCR vervangt slechts een beperkt aantal herkenbare termen. Geen volautomatische volledige vertaling van vrije luchtvaartteksten. Geen officiële toestemming of automatische NOTAM-activering.

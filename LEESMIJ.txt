@@ -1,1 +1,1 @@
-DroneCheck NL PWA v0.9: weer op gekozen GPS/kaartlocatie via Open-Meteo, huidige condities en 8 uur. Upload alle webbestanden naar de root van GitHub Pages. GoDrone, Aeret en NOTAM openen extern; deze bronnen worden niet automatisch uitgelezen.
+DroneCheck NL v1.0: LVNL zonehoogten in voet en meter, activering onbekend tenzij officieel bevestigd; GoDrone iframe-proef met externe fallback. Upload alle webbestanden in hoofdmap van GitHub Pages.

@@ -1,5 +1,5 @@
-DroneCheck NL 1.8
-Upload alle bestanden naar de hoofdmap van GitHub Pages.
-Nieuw: uitleg18.js vertaalt de gestructureerde LVNL-hoogtegegevens naar begrijpelijk Nederlands.
-Let op: eAIP, Aeret en GoDrone worden niet automatisch volledig vertaald of uitgelezen. Screenshot-OCR blijft nodig.
-NOTAMs, activering, klaring en vliegtoestemming worden niet automatisch geverifieerd.
+DroneCheck NL 2.0 - eenvoudige versie
+Upload index.html, app.js, sw.js en manifest.webmanifest naar de hoofdmap van GitHub Pages.
+Bestaande droneprofielen in localStorage blijven behouden.
+Dit is een veiligheidsbewuste MVP: groen of rood wordt NIET automatisch gegeven zolang live NOTAMs, operationele voorwaarden en toestemmingen niet volledig kunnen worden vastgesteld. Oranje betekent nog niet vliegen op basis van deze controle.
+LVNL-puntcontrole wordt live uitgevoerd. Geen automatische 5-km-routevrijgave. Externe bronnen via links onder Meer informatie.

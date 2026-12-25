@@ -1,4 +1,4 @@
-DroneCheck NL v1.5
-Upload index.html, app.js, sw.js en manifest.webmanifest naar de hoofdmap van je GitHub Pages repository. Bestaande iconen mogen blijven staan. Wis zo nodig de oude serviceworker-cache.
-Nieuwe functionaliteit: geografische zoekcirkel van 5 km (instelbaar), overlap met LVNL-lagen en Natura 2000, scheiding tussen punt en omgeving, OCR per bron, voorzichtige eindconclusie, ontbrekende bronnen, weer, dronebeheer.
-LET OP: een geografische overlap is geen geverifieerde activering of vliegverbod. NOTAMs en toestemming worden niet automatisch gevalideerd. De drie externe kaartdiensten zijn alleen ingebed indien toegestaan.
+DroneCheck NL v1.6
+Upload index.html, app.js, catalog.json, sw.js en manifest.webmanifest naar de hoofdmap van je GitHub Pages repository. Laat je bestaande iconen staan.
+De modellenlijst is een lokale momentopname van internetbronnen (EASA/DJI), geen live synchronisatie. C-klasse wordt automatisch gekozen bij eenduidige modellen; bij meerdere klassen moet de gebruiker het eigen label bevestigen.
+LVNL/PDOK-overlap binnen zoekcirkel van 5 km; brongegevens zijn niet hetzelfde als actuele activering of toestemming. NOTAMs worden niet automatisch gevalideerd.

@@ -769,6 +769,8 @@ async function checkInfrastructure(lat, lon, radiusMeters) {
   const highways = elements.filter(e => e.tags && /^(motorway|motorway_link|trunk|trunk_link)$/.test(e.tags.highway || ''));
   const railways = elements.filter(e => e.tags && e.tags.railway === 'rail');
   return { highways, railways, radius: r };
+
+  } catch (err) { console.warn('renderZonesMap fallback:', err); }
 }
 
 let zonesMapInstance = null;
@@ -836,6 +838,7 @@ function applyZoneRisksToDroneCards(riskInfo) {
 }
 
 function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
+  try {
   const wrap = $('zonesMapWrap');
   if (!wrap || !window.L) return;
 
@@ -855,10 +858,26 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
     zonesLayerGroup = L.layerGroup().addTo(zonesMapInstance);
   }
 
-  zonesLayerGroup.clearLayers();
+  try {
+    zonesLayerGroup.clearLayers();
+  if (zonesMapInstance) {
+    const n2kPane = zonesMapInstance.getPane('n2kOverlayPane') || zonesMapInstance.createPane('n2kOverlayPane');
+    n2kPane.style.zIndex = '420';
+    n2kPane.style.pointerEvents = 'none';
+    const milPane = zonesMapInstance.getPane('milOverlayPane') || zonesMapInstance.createPane('milOverlayPane');
+    milPane.style.zIndex = '620';
+    milPane.style.pointerEvents = 'none';
+    const airPane = zonesMapInstance.getPane('airportOverlayPane') || zonesMapInstance.createPane('airportOverlayPane');
+    airPane.style.zIndex = '640';
+    airPane.style.pointerEvents = 'none';
+  }
+  } catch (_) {
+    try { zonesMapInstance.removeLayer(zonesLayerGroup); } catch (__) {}
+    zonesLayerGroup = L.layerGroup().addTo(zonesMapInstance);
+  }
   if (zonesMapInstance && !zonesMapInstance.getPane('n2kOverlayPane')) {
     const pane = zonesMapInstance.createPane('n2kOverlayPane');
-    pane.style.zIndex = '430';
+    pane.style.zIndex = '420';
     pane.style.pointerEvents = 'none';
   }
   const pdokN2kWms = L.tileLayer.wms('https://service.pdok.nl/rvo/natura2000/wms/v1_0', {

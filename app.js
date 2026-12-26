@@ -662,7 +662,8 @@ async function fetchLayer(id, label, lat, lon) {
     inSR: '4326',
     spatialRel: 'esriSpatialRelIntersects',
     outFields: '*',
-    returnGeometry: 'true'
+    returnGeometry: 'true',
+    outSR: '4326'
   });
   const r = await fetch(`${service}/${id}/query?${q}`, { cache: 'no-store' });
   if (!r.ok) throw Error('HTTP ' + r.status);

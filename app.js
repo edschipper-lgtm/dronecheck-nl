@@ -1375,6 +1375,62 @@ function renderDaylightBox(info) {
   }
 }
 
+
+function isDateRestrictedTsa(item, chosenDate) {
+  const p = item?.p || {};
+  const txt = [
+    p.Name, p.Designator, p.Type, p.AirspaceType, p.Remarks, p.Comment,
+    p.ActiveDate, p.Schedule, p.Time, item?.label
+  ].filter(Boolean).join(' ').toUpperCase();
+
+  const isTsa = /\bTSA\b|TEMPORARY SEGREGATED|EHTSA/.test(txt);
+  if (!isTsa) return { isTsa: false, activeNow: true, note: '' };
+
+  // Check explicit "04 MAY" / "4 MEI" memorial restriction (like EHTSA16A Amsterdam/Dam)
+  const mentionsMay4 = /04\s*MAY|4\s*MEI|MEMORIAL|HERDENKING/.test(txt);
+  if (mentionsMay4 && chosenDate instanceof Date && !Number.isNaN(chosenDate.getTime())) {
+    const isMay4 = chosenDate.getMonth() === 4 && chosenDate.getDate() === 4;
+    if (!isMay4) {
+      return {
+        isTsa: true,
+        activeNow: false,
+        note: 'TSA met datumbeperking (bijv. 4 mei) — op gekozen datum niet actief'
+      };
+    }
+  }
+
+  // Generic date/month restriction check if DD MMM pattern exists
+  const monthMap = {
+    JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, MEI: 4, JUN: 5,
+    JUL: 6, AUG: 7, SEP: 8, OCT: 9, OKT: 9, NOV: 10, DEC: 11
+  };
+  const m = txt.match(/\b(0?[1-9]|[12][0-9]|3[01])\s*(JAN|FEB|MAR|APR|MAY|MEI|JUN|JUL|AUG|SEP|OCT|OKT|NOV|DEC)\b/);
+  if (m && chosenDate instanceof Date && !Number.isNaN(chosenDate.getTime())) {
+    const day = parseInt(m[1], 10);
+    const month = monthMap[m[2]];
+    if (month !== undefined && (chosenDate.getMonth() !== month || chosenDate.getDate() !== day)) {
+      return {
+        isTsa: true,
+        activeNow: false,
+        note: `TSA met datumbeperking (${m[0]}) — op gekozen datum niet actief`
+      };
+    }
+  }
+
+  return { isTsa: true, activeNow: true, note: 'Actieve TSA-beperking' };
+}
+
+function isCtr3Zone(item, heightMeters) {
+  const p = item?.p || {};
+  const txt = [
+    p.Name, p.Designator, p.Type, p.AirspaceType, p.Remarks, item?.label
+  ].filter(Boolean).join(' ').toUpperCase();
+  const hasCtr3 = /CTR\s*3|CTR3|ZONE\s*3/.test(txt);
+  const h = Number(heightMeters);
+  const within120 = !Number.isFinite(h) || h <= 0 || h <= 120;
+  return hasCtr3 && within120;
+}
+
 $('check').onclick = async () => {
   const lat = +$('lat').value, lon = +$('lon').value, h = +$('height').value;
   const heightEl = $('height');
@@ -1453,6 +1509,18 @@ $('check').onclick = async () => {
     const daylightInfo = await fetchDaylightWindow(lat, lon, $('when')?.value);
     renderDaylightBox(daylightInfo);
 
+    const chosenDateObj = daylightInfo?.chosen || ( $('when')?.value ? new Date($('when').value) : new Date() );
+    const tsaEvaluations = (relevant || []).map(x => ({
+      item: x,
+      tsa: isDateRestrictedTsa(x, chosenDateObj),
+      ctr3: isCtr3Zone(x, h)
+    }));
+    const inactiveTsaItems = tsaEvaluations.filter(e => e.tsa.isTsa && !e.tsa.activeNow);
+    const activeBlockingRelevant = tsaEvaluations
+      .filter(e => !(e.tsa.isTsa && !e.tsa.activeNow) && !e.ctr3)
+      .map(e => e.item);
+    const hasCtr3Only = relevant.length > 0 && activeBlockingRelevant.length === 0 && tsaEvaluations.some(e => e.ctr3);
+
     if (failed > 0 || unknown.length > 0) {
       evaluation = {
         state: 'orange',
@@ -1471,12 +1539,24 @@ $('check').onclick = async () => {
         labelText: `${ctrName}: CHECK ZONE 3 / 4`,
         reason: 'Sinds 26 nov 2026 geldt Zone 3 (tot 120 m in Open categorie) naast Zone 4. Controleer GoDrone voor de exacte zonegrens en NOTAMs.'
       };
-    } else if (relevant.length > 0) {
+    } else if (activeBlockingRelevant.length > 0) {
       evaluation = {
         state: 'red',
         icon: '🔴',
         labelText: 'MOGELIJK NIET TOEGESTAAN',
-        reason: `${relevant.length} luchtvaartgebied(en) kunnen jouw vlucht raken. Controleer voorwaarden/toestemming.`
+        reason: `${activeBlockingRelevant.length} actief luchtvaartgebied(en) kunnen jouw vlucht raken. Controleer voorwaarden/toestemming.`
+      };
+    } else if (hasCtr3Only || inactiveTsaItems.length > 0) {
+      const notes = [];
+      if (hasCtr3Only) notes.push('CTR3 tot 120 m AGL (controleer NOTAMs/voorwaarden)');
+      if (inactiveTsaItems.length > 0) {
+        notes.push(`${inactiveTsaItems.length} datumgebonden TSA buiten actieve datum (bijv. 4 mei)`);
+      }
+      evaluation = {
+        state: 'orange',
+        icon: '🟠',
+        labelText: hasCtr3Only ? 'CTR3 (TOT 120M): CHECK ZONE / NOTAM' : 'TSA BUITEN DATUM: CHECK NOTAM',
+        reason: `${notes.join(' · ')}. Controleer altijd GoDrone/Aeret voor actuele NOTAMs.`
       };
     }
 
@@ -1520,7 +1600,7 @@ $('check').onclick = async () => {
       ? 'Controle afgerond: geen bekende luchtruimoverlap in opgehaalde lagen.'
       : 'Controle afgerond met waarschuwingen of controlepunten.';
     const extRisk = evaluateExternalZoneRisks(lat, lon, radiusVal);
-    const nonCtrRelevant = (relevant || []).filter(x => {
+    const nonCtrRelevant = (activeBlockingRelevant || []).filter(x => {
       const txt = String(x.p?.Name || x.p?.Designator || x.label || '').toUpperCase();
       const isCtrOnly = (txt.includes('CTR') && (txt.includes('SCHIPHOL') || txt.includes('EHAM') || txt.includes('ROTTERDAM') || txt.includes('EHRD')));
       return !isCtrOnly;

@@ -769,8 +769,6 @@ async function checkInfrastructure(lat, lon, radiusMeters) {
   const highways = elements.filter(e => e.tags && /^(motorway|motorway_link|trunk|trunk_link)$/.test(e.tags.highway || ''));
   const railways = elements.filter(e => e.tags && e.tags.railway === 'rail');
   return { highways, railways, radius: r };
-
-  } catch (err) { console.warn('renderZonesMap fallback:', err); }
 }
 
 let zonesMapInstance = null;
@@ -838,7 +836,6 @@ function applyZoneRisksToDroneCards(riskInfo) {
 }
 
 function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
-  try {
   const wrap = $('zonesMapWrap');
   if (!wrap || !window.L) return;
 
@@ -858,8 +855,7 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
     zonesLayerGroup = L.layerGroup().addTo(zonesMapInstance);
   }
 
-  try {
-    zonesLayerGroup.clearLayers();
+  zonesLayerGroup.clearLayers();
   if (zonesMapInstance) {
     const n2kPane = zonesMapInstance.getPane('n2kOverlayPane') || zonesMapInstance.createPane('n2kOverlayPane');
     n2kPane.style.zIndex = '420';
@@ -870,15 +866,6 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
     const airPane = zonesMapInstance.getPane('airportOverlayPane') || zonesMapInstance.createPane('airportOverlayPane');
     airPane.style.zIndex = '640';
     airPane.style.pointerEvents = 'none';
-  }
-  } catch (_) {
-    try { zonesMapInstance.removeLayer(zonesLayerGroup); } catch (__) {}
-    zonesLayerGroup = L.layerGroup().addTo(zonesMapInstance);
-  }
-  if (zonesMapInstance && !zonesMapInstance.getPane('n2kOverlayPane')) {
-    const pane = zonesMapInstance.createPane('n2kOverlayPane');
-    pane.style.zIndex = '420';
-    pane.style.pointerEvents = 'none';
   }
   const pdokN2kWms = L.tileLayer.wms('https://service.pdok.nl/rvo/natura2000/wms/v1_0', {
     layers: 'natura2000',
@@ -906,10 +893,11 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
         drewPolygon = true;
         const latlngs = rings.map(ring => ring.map(pt => [pt[1], pt[0]]));
         L.polygon(latlngs, {
+          pane: 'milOverlayPane',
           color: '#c62828',
           weight: 2,
           fillColor: '#c62828',
-          fillOpacity: 0.22
+          fillOpacity: 0.28
         }).addTo(zonesLayerGroup).bindPopup(
           `<strong>${escapeHtml(area.p?.Name || area.p?.Designator || area.label || 'Luchtruimgebied')}</strong><br>${escapeHtml(area.assessment?.text || '')}`
         );
@@ -917,12 +905,13 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
     }
     if (!drewPolygon) {
       L.circle(center, {
+        pane: 'milOverlayPane',
         radius: Math.min(Number(radiusMeters) || 1000, 1500),
         color: '#c62828',
         weight: 2,
         dashArray: '6,6',
         fillColor: '#c62828',
-        fillOpacity: 0.14
+        fillOpacity: 0.18
       }).addTo(zonesLayerGroup).bindPopup(`Luchtruim-overlap (${relevantAreas.length} gebied(en))`);
     }
   }
@@ -956,19 +945,21 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
       if (Array.isArray(feat.geometry) && feat.geometry.length > 2) {
         const pts = feat.geometry.map(p => [p.lat, p.lon]);
         L.polygon(pts, {
+          pane: 'n2kOverlayPane',
           color: '#072b0f',
           weight: 2.5,
           fillColor: '#0e4d1c',
-          fillOpacity: 0.62
+          fillOpacity: 0.55
         }).addTo(zonesLayerGroup).bindPopup(popup);
         drewAnyN2kShape = true;
       } else if (feat.center && feat.center.lat && feat.center.lon) {
         L.circle([feat.center.lat, feat.center.lon], {
+          pane: 'n2kOverlayPane',
           radius: 420,
           color: '#072b0f',
           weight: 2.5,
           fillColor: '#0e4d1c',
-          fillOpacity: 0.58
+          fillOpacity: 0.50
         }).addTo(zonesLayerGroup).bindPopup(popup);
         drewAnyN2kShape = true;
       }
@@ -977,6 +968,7 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
   const n2kBoxVisible = Boolean($('n2kBox') && !$('n2kBox').hidden && /Waarschuwing: Natura 2000/i.test($('n2kBox').textContent || ''));
   if (n2kBoxVisible && !drewAnyN2kShape) {
     L.circle(center, {
+      pane: 'n2kOverlayPane',
       radius: Math.min(Number(radiusMeters) || 1000, 1200) * 0.65,
       color: '#072b0f',
       weight: 2.5,
@@ -992,20 +984,22 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
       if (Array.isArray(feat.geometry) && feat.geometry.length > 2) {
         const pts = feat.geometry.map(p => [p.lat, p.lon]);
         L.polygon(pts, {
+          pane: 'milOverlayPane',
           color: '#b71c1c',
           weight: 2.5,
           dashArray: '6,4',
           fillColor: '#d32f2f',
-          fillOpacity: 0.28
+          fillOpacity: 0.34
         }).addTo(zonesLayerGroup).bindPopup(popup);
       } else if (feat.center && feat.center.lat && feat.center.lon) {
         L.circle([feat.center.lat, feat.center.lon], {
+          pane: 'milOverlayPane',
           radius: 400,
           color: '#b71c1c',
           weight: 2.5,
           dashArray: '6,4',
           fillColor: '#d32f2f',
-          fillOpacity: 0.28
+          fillOpacity: 0.34
         }).addTo(zonesLayerGroup).bindPopup(popup);
       }
     }

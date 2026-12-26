@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 3.1</title>
+  <title>DroneCheck NL 3.2</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -79,7 +79,7 @@
 </head>
 <body>
   <header>
-    <h1>🚁 DroneCheck NL 3.1</h1>
+    <h1>🚁 DroneCheck NL 3.2</h1>
     <p>In één oogopslag: vliegen of niet?</p>
   </header>
 
@@ -99,7 +99,7 @@
 
       <div class="grid-fields">
         <label>Datum en tijd <input id="when" type="datetime-local"></label>
-        <label>Maximale hoogte boven grond (m) <input id="height" type="number" min="1" max="120" value="30"></label>
+        <label>Maximale hoogte boven grond (m) <input id="height" type="number" min="1" max="120" value="" placeholder="Verplicht (bijv. 30)" required></label>
       </div>
 
       <div class="hint">🗺️ Tik op de kaart om je geplande vliegplek te kiezen. De blauwe cirkel toont de ingestelde zoekstraal.</div>
@@ -223,6 +223,9 @@
             <option>Onbekend</option>
           </select>
         </label>
+        <label>Gewicht (gram)
+          <input id="weight" type="number" min="1" max="25000" placeholder="Bijv. 249">
+        </label>
       </div>
       <div class="modal-actions">
         <button id="add" type="button">Toevoegen</button>
@@ -235,8 +238,11 @@
   <div id="rdwModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="rdwTitle">
     <div class="modal">
       <h3 id="rdwTitle">🪪 RDW Exploitantnummer wijzigen</h3>
-      <label>Exploitantnummer (bijv. NLD-...)
-        <input id="rdwInput" type="text" placeholder="Bijv. NLD-1234567890abcd">
+      <label>Exploitantnummer (verplicht)
+        <input id="rdwInput" type="text" placeholder="Bijv. NLDtzak53e2udlf5-g07" required>
+      </label>
+      <label style="margin-top:10px;">Einddatum / geldig tot (verplicht)
+        <input id="rdwExpiryInput" type="date" required>
       </label>
       <div class="modal-actions">
         <button id="saveRdwBtn" type="button">Opslaan</button>
@@ -279,7 +285,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="app.js?v=31"></script>
-  <script src="map.js?v=31"></script>
+  <script src="app.js?v=32"></script>
+  <script src="map.js?v=32"></script>
 </body>
 </html>

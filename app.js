@@ -26,11 +26,11 @@ let drones;
 try { drones = JSON.parse(localStorage.getItem('dronecheck_drones') || 'null'); } catch {}
 if (!Array.isArray(drones) || !drones.length) {
   drones = [
-    { name: 'DJI Mavic 4 Pro', cls: 'C2' },
-    { name: 'DJI Avata 360', cls: 'C1' },
-    { name: 'DJI Mini 5 Pro', cls: 'C0' },
-    { name: 'DJI Neo 2', cls: 'C0' },
-    { name: 'DJI Neo', cls: 'C0' }
+    { name: 'DJI Mavic 4 Pro', cls: 'C2', weight: 1063 },
+    { name: 'DJI Avata 360', cls: 'C1', weight: 377 },
+    { name: 'DJI Mini 5 Pro', cls: 'C0', weight: 249 },
+    { name: 'DJI Neo 2', cls: 'C0', weight: 151 },
+    { name: 'DJI Neo', cls: 'C0', weight: 135 }
   ];
 }
 
@@ -38,21 +38,37 @@ function saveDrones() { localStorage.setItem('dronecheck_drones', JSON.stringify
 
 // RDW exploitantnummer
 let rdwNumber = localStorage.getItem('dronecheck_rdw') || '';
+let rdwExpiry = localStorage.getItem('dronecheck_rdw_expiry') || '';
 function renderRdw() {
-  $('rdwDisplay').textContent = rdwNumber ? rdwNumber : 'Niet ingesteld';
+  if (!rdwNumber) {
+    $('rdwDisplay').textContent = 'Niet ingesteld (nummer en einddatum verplicht)';
+  } else {
+    $('rdwDisplay').textContent = rdwExpiry
+      ? `${rdwNumber} · Geldig tot ${rdwExpiry}`
+      : `${rdwNumber} · ⚠️ Einddatum ontbreekt`;
+  }
 }
 renderRdw();
 
 const rdwModal = $('rdwModal');
 $('editRdwBtn').onclick = () => {
   $('rdwInput').value = rdwNumber;
+  $('rdwExpiryInput').value = rdwExpiry;
   rdwModal.hidden = false;
 };
 $('cancelRdwBtn').onclick = () => { rdwModal.hidden = true; };
 rdwModal.addEventListener('click', e => { if (e.target === rdwModal) rdwModal.hidden = true; });
 $('saveRdwBtn').onclick = () => {
-  rdwNumber = $('rdwInput').value.trim();
+  const num = $('rdwInput').value.trim();
+  const exp = $('rdwExpiryInput').value.trim();
+  if (!num || !exp) {
+    alert('Vul zowel het RDW exploitantnummer als de einddatum in.');
+    return;
+  }
+  rdwNumber = num;
+  rdwExpiry = exp;
   localStorage.setItem('dronecheck_rdw', rdwNumber);
+  localStorage.setItem('dronecheck_rdw_expiry', rdwExpiry);
   renderRdw();
   rdwModal.hidden = true;
 };
@@ -64,6 +80,8 @@ const STORE_NAME = 'certs';
 const DEFAULT_CERTS = [
   { id: 'a1a3', title: 'A1/A3 Certificaat', note: 'Open categorie', fileName: '', dataUrl: '', updatedAt: '' },
   { id: 'a2', title: 'A2 Certificaat', note: 'Open categorie', fileName: '', dataUrl: '', updatedAt: '' },
+  { id: 'zelftraining', title: 'Verklaring zelftraining', note: 'EASA OPEN A2 · Praktische zelftraining', fileName: '', dataUrl: '', updatedAt: '' },
+  { id: 'praktijk_a2', title: 'Praktijkzelf-training EASA OPEN A2', note: 'EASA OPEN A2 · Praktijkverklaring', fileName: '', dataUrl: '', updatedAt: '' },
   { id: 'specific', title: 'Specific Categorie / PDRA / STS', note: 'Overig certificaat', fileName: '', dataUrl: '', updatedAt: '' },
   { id: 'other', title: 'Overig certificaat / ontheffing', note: 'Bijv. EASA / LVNL / verzekering', fileName: '', dataUrl: '', updatedAt: '' }
 ];
@@ -102,6 +120,12 @@ async function loadCerts() {
       await saveAllDefaultCerts();
     } else {
       certs = items;
+      for (const extra of DEFAULT_CERTS) {
+        if (!certs.some(x => x.id === extra.id)) {
+          certs.push({ ...extra });
+          await putCert(extra);
+        }
+      }
     }
   } catch {
     certs = DEFAULT_CERTS.map(c => ({ ...c }));
@@ -193,16 +217,23 @@ async function extractCertInfoFromPdf(file) {
 $('certFileInput')?.addEventListener('change', async () => {
   const file = $('certFileInput').files?.[0];
   if (!file) return;
+  const fname = file.name.toLowerCase();
+  let fallbackCat = '';
+  if (fname.includes('a1') || fname.includes('a3')) fallbackCat = 'Open categorie A1/A3';
+  if (fname.includes('a2')) fallbackCat = fallbackCat ? 'Open categorie A1/A2/A3' : 'Open categorie A2';
+  if (fname.includes('zelftraining')) fallbackCat = 'EASA OPEN A2 · Verklaring zelftraining';
+  if (fname.includes('praktijk')) fallbackCat = 'EASA OPEN A2 · Praktijkzelf-training';
+
   const info = await extractCertInfoFromPdf(file);
-  if (!info) return;
-  const noteParts = [];
-  if (info.category) noteParts.push(info.category);
-  if (info.expiry) noteParts.push('Geldig tot: ' + info.expiry);
-  if (noteParts.length) {
-    $('certNoteInput').value = noteParts.join(' · ');
-  }
-  if (info.category && !$('certNameInput').value.trim()) {
-    $('certNameInput').value = info.category;
+  const cat = (info && info.category) || fallbackCat;
+  const exp = (info && info.expiry) || '';
+  const parts = [];
+  if (cat) parts.push(cat);
+  if (exp) parts.push('Geldig tot: ' + exp);
+  if (!parts.length) parts.push('Geen tekstlaag in PDF (vul categorie/datum handmatig in)');
+  $('certNoteInput').value = parts.join(' · ');
+  if (cat && (!$('certNameInput').value.trim() || $('certNameInput').value.trim() === 'Nieuw certificaat')) {
+    $('certNameInput').value = cat;
   }
 });
 
@@ -319,7 +350,7 @@ function renderOwnedDroneTiles() {
         <img class="drone-photo" src="${escapeHtml(img)}" alt="${escapeHtml(d.name)}">
       </div>
       <div class="drone-name">${escapeHtml(d.name)}</div>
-      <div><span class="drone-class">${escapeHtml(d.cls || 'Onbekend')}</span></div>
+      <div><span class="drone-class">${escapeHtml(d.cls || 'Onbekend')}</span>${d.weight ? ` <small>· ${escapeHtml(d.weight)} g</small>` : ''}</div>
     </article>`;
   }).join('');
 }
@@ -335,7 +366,7 @@ function renderManageList() {
         <img src="${escapeHtml(img)}" alt="${escapeHtml(d.name)}">
         <div>
           <b>${escapeHtml(d.name)}</b><br>
-          <small>Klasse ${escapeHtml(d.cls || 'Onbekend')}</small>
+          <small>Klasse ${escapeHtml(d.cls || 'Onbekend')}${d.weight ? ` · ${escapeHtml(d.weight)} g` : ''}</small>
         </div>
       </div>
       <button class="danger" type="button" data-remove="${i}">Verwijderen</button>
@@ -445,16 +476,20 @@ $('presetModel').onchange = () => {
   const val = $('presetModel').value;
   if (!val) return;
   $('name').value = val;
-  if (val.includes('Mavic 4')) $('class').value = 'C2';
-  else if (val.includes('Avata 360')) $('class').value = 'C1';
-  else $('class').value = 'C0';
+  if (val.includes('Mavic 4')) { $('class').value = 'C2'; $('weight').value = 1063; }
+  else if (val.includes('Avata 360')) { $('class').value = 'C1'; $('weight').value = 377; }
+  else if (val.includes('Mini 5')) { $('class').value = 'C0'; $('weight').value = 249; }
+  else if (val.includes('Neo 2')) { $('class').value = 'C0'; $('weight').value = 151; }
+  else { $('class').value = 'C0'; $('weight').value = 135; }
 };
 
 $('add').onclick = () => {
   const n = $('name').value.trim();
   if (!n) return;
-  drones.push({ name: n, cls: $('class').value });
+  const w = Number($('weight').value) || null;
+  drones.push({ name: n, cls: $('class').value, weight: w });
   $('name').value = '';
+  $('weight').value = '';
   $('presetModel').value = '';
   saveDrones();
   renderManageList();
@@ -631,8 +666,8 @@ function renderNotamStatus(lat, lon, whenVal) {
 
 $('check').onclick = async () => {
   const lat = +$('lat').value, lon = +$('lon').value, h = +$('height').value;
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || !(h > 0) || !$('when').value) {
-    $('status').textContent = 'Vul eerst een geldige locatie, datum, tijd en hoogte in.';
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || !$('height').value || !(h > 0) || !$('when').value) {
+    $('status').textContent = 'Vul eerst een geldige locatie, datum, tijd en vlieghoogte (m) in.';
     return;
   }
   $('check').disabled = true;

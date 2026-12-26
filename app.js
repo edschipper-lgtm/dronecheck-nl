@@ -571,21 +571,24 @@ $('height').addEventListener('input', () => { if (Number($('height').value) > 0)
 (function initSplitDateTime() {
   const iso = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   const [dPart, tPart] = iso.split('T');
+  const [hh, mm] = (tPart || '12:00').split(':');
   const dEl = $('whenDate');
-  const tEl = $('whenTime');
+  const hEl = $('whenHour');
+  const mEl = $('whenMin');
   const wEl = $('when');
   if (dEl) dEl.value = dPart;
-  if (tEl) tEl.value = tPart;
+  if (hEl) hEl.value = hh;
+  if (mEl) mEl.value = mm;
   if (wEl) wEl.value = iso;
   const syncWhen = () => {
-    if (dEl && tEl && wEl && dEl.value && tEl.value) {
-      wEl.value = `${dEl.value}T${tEl.value}`;
+    if (dEl && hEl && mEl && wEl && dEl.value) {
+      wEl.value = `${dEl.value}T${hEl.value}:${mEl.value}`;
     }
   };
   dEl?.addEventListener('change', syncWhen);
   dEl?.addEventListener('input', syncWhen);
-  tEl?.addEventListener('change', syncWhen);
-  tEl?.addEventListener('input', syncWhen);
+  hEl?.addEventListener('change', syncWhen);
+  mEl?.addEventListener('change', syncWhen);
 })();
 
 function requestGpsLocation(silent = false) {

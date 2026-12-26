@@ -4,35 +4,282 @@ const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[c]));
 
-function defaultIcon(name, cls) {
+const DRONE_IMAGES = {
+  'DJI Mavic 4 Pro': 'assets/drones/mavic4pro.png',
+  'DJI Avata 360': 'assets/drones/avata360.png',
+  'DJI Mini 5 Pro': 'assets/drones/mini5pro.png',
+  'DJI Neo 2': 'assets/drones/neo2.png',
+  'DJI Neo': 'assets/drones/neo.png'
+};
+
+function droneImageFor(name) {
   const n = String(name || '').toLowerCase();
-  if (n.includes('avata') || n.includes('fpv')) return '🏎️';
-  if (n.includes('mini') || n.includes('neo') || n.includes('flip') || cls === 'C0') return '🛸';
-  return '🚁';
+  if (n.includes('mavic 4')) return DRONE_IMAGES['DJI Mavic 4 Pro'];
+  if (n.includes('avata 360')) return DRONE_IMAGES['DJI Avata 360'];
+  if (n.includes('mini 5')) return DRONE_IMAGES['DJI Mini 5 Pro'];
+  if (n.includes('neo 2')) return DRONE_IMAGES['DJI Neo 2'];
+  if (n.includes('neo')) return DRONE_IMAGES['DJI Neo'];
+  return DRONE_IMAGES['DJI Mavic 4 Pro'];
 }
 
 let drones;
 try { drones = JSON.parse(localStorage.getItem('dronecheck_drones') || 'null'); } catch {}
-if (!Array.isArray(drones)) {
+if (!Array.isArray(drones) || !drones.length) {
   drones = [
-    { name: 'DJI Mavic 4 Pro', cls: 'C2', icon: '🚁' },
-    { name: 'DJI Avata 360', cls: 'C1', icon: '🏎️' },
-    { name: 'DJI Mini 5 Pro', cls: 'C0', icon: '🛸' },
-    { name: 'DJI Neo 2', cls: 'C0', icon: '🛸' },
-    { name: 'DJI Neo', cls: 'C0', icon: '🛸' }
+    { name: 'DJI Mavic 4 Pro', cls: 'C2' },
+    { name: 'DJI Avata 360', cls: 'C1' },
+    { name: 'DJI Mini 5 Pro', cls: 'C0' },
+    { name: 'DJI Neo 2', cls: 'C0' },
+    { name: 'DJI Neo', cls: 'C0' }
   ];
 }
 
-function save() { localStorage.setItem('dronecheck_drones', JSON.stringify(drones)); }
+function saveDrones() { localStorage.setItem('dronecheck_drones', JSON.stringify(drones)); }
 
+// RDW exploitantnummer
+let rdwNumber = localStorage.getItem('dronecheck_rdw') || '';
+function renderRdw() {
+  $('rdwDisplay').textContent = rdwNumber ? rdwNumber : 'Niet ingesteld';
+}
+renderRdw();
+
+const rdwModal = $('rdwModal');
+$('editRdwBtn').onclick = () => {
+  $('rdwInput').value = rdwNumber;
+  rdwModal.hidden = false;
+};
+$('cancelRdwBtn').onclick = () => { rdwModal.hidden = true; };
+rdwModal.addEventListener('click', e => { if (e.target === rdwModal) rdwModal.hidden = true; });
+$('saveRdwBtn').onclick = () => {
+  rdwNumber = $('rdwInput').value.trim();
+  localStorage.setItem('dronecheck_rdw', rdwNumber);
+  renderRdw();
+  rdwModal.hidden = true;
+};
+
+// IndexedDB voor PDF-certificaten (zodat grote PDF's niet tegen localStorage-limieten aanlopen)
+const DB_NAME = 'DroneCheckCertsDB';
+const STORE_NAME = 'certs';
+
+const DEFAULT_CERTS = [
+  { id: 'a1a3', title: 'A1/A3 Certificaat', note: 'Open categorie', fileName: '', dataUrl: '', updatedAt: '' },
+  { id: 'a2', title: 'A2 Certificaat', note: 'Open categorie', fileName: '', dataUrl: '', updatedAt: '' },
+  { id: 'specific', title: 'Specific Categorie / PDRA / STS', note: 'Overig certificaat', fileName: '', dataUrl: '', updatedAt: '' },
+  { id: 'other', title: 'Overig certificaat / ontheffing', note: 'Bijv. EASA / LVNL / verzekering', fileName: '', dataUrl: '', updatedAt: '' }
+];
+
+let certs = [];
+let dbPromise = null;
+
+function openCertsDB() {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbPromise;
+}
+
+async function loadCerts() {
+  try {
+    const db = await openCertsDB();
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const store = tx.objectStore(STORE_NAME);
+    const items = await new Promise((resolve, reject) => {
+      const r = store.getAll();
+      r.onsuccess = () => resolve(r.result || []);
+      r.onerror = () => reject(r.error);
+    });
+    if (!items.length) {
+      certs = DEFAULT_CERTS.map(c => ({ ...c }));
+      await saveAllDefaultCerts();
+    } else {
+      certs = items;
+    }
+  } catch {
+    certs = DEFAULT_CERTS.map(c => ({ ...c }));
+  }
+  renderCerts();
+}
+
+async function saveAllDefaultCerts() {
+  try {
+    const db = await openCertsDB();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    for (const c of certs) store.put(c);
+  } catch {}
+}
+
+async function putCert(cert) {
+  try {
+    const db = await openCertsDB();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).put(cert);
+  } catch {}
+}
+
+async function deleteCert(id) {
+  try {
+    const db = await openCertsDB();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).delete(id);
+  } catch {}
+}
+
+let activeCertEditId = null;
+const certEditModal = $('certEditModal');
+const pdfModal = $('pdfModal');
+
+function openCertEdit(id) {
+  const c = certs.find(x => x.id === id);
+  if (!c) return;
+  activeCertEditId = id;
+  $('certEditTitle').textContent = '📄 Certificaat wijzigen';
+  $('certNameInput').value = c.title || '';
+  $('certNoteInput').value = c.note || '';
+  $('certFileInput').value = '';
+  certEditModal.hidden = false;
+}
+
+$('cancelCertEditBtn').onclick = () => { certEditModal.hidden = true; };
+certEditModal.addEventListener('click', e => { if (e.target === certEditModal) certEditModal.hidden = true; });
+
+$('saveCertEditBtn').onclick = async () => {
+  const c = certs.find(x => x.id === activeCertEditId);
+  if (!c) return;
+  c.title = $('certNameInput').value.trim() || c.title;
+  c.note = $('certNoteInput').value.trim();
+  const file = $('certFileInput').files?.[0];
+  if (file) {
+    c.fileName = file.name;
+    c.dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+    c.updatedAt = new Date().toLocaleDateString('nl-NL');
+  }
+  await putCert(c);
+  renderCerts();
+  certEditModal.hidden = true;
+};
+
+function openPdfViewer(cert) {
+  if (!cert || !cert.dataUrl) return;
+  $('pdfTitle').textContent = '📄 ' + (cert.title || 'Certificaat');
+  $('pdfFrame').src = cert.dataUrl;
+  $('pdfDownloadLink').href = cert.dataUrl;
+  $('pdfDownloadLink').download = cert.fileName || (cert.title + '.pdf');
+  pdfModal.hidden = false;
+}
+
+$('closePdfModal').onclick = () => {
+  pdfModal.hidden = true;
+  $('pdfFrame').src = '';
+};
+pdfModal.addEventListener('click', e => {
+  if (e.target === pdfModal) {
+    pdfModal.hidden = true;
+    $('pdfFrame').src = '';
+  }
+});
+
+function renderCerts() {
+  const grid = $('certsGrid');
+  if (!grid) return;
+  const cardsHtml = certs.map(c => {
+    const hasPdf = Boolean(c.dataUrl);
+    return `<div class="cert-card">
+      <div class="cert-title">${escapeHtml(c.title)}</div>
+      <div class="cert-meta">${escapeHtml(c.note || 'Geen opmerking')}</div>
+      <div class="cert-meta">${hasPdf ? '✅ PDF: ' + escapeHtml(c.fileName || 'bestand.pdf') + (c.updatedAt ? ' (' + escapeHtml(c.updatedAt) + ')' : '') : '⚠️ Nog geen PDF geüpload'}</div>
+      <div class="cert-actions">
+        <button type="button" class="secondary" data-cert-edit="${escapeHtml(c.id)}">✏️ Wijzigen / PDF</button>
+        ${hasPdf ? `<button type="button" data-cert-view="${escapeHtml(c.id)}">👁️ Bekijken</button>` : ''}
+        ${hasPdf ? `<button type="button" class="danger" data-cert-clear="${escapeHtml(c.id)}">🗑️</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  const addCardHtml = `<div class="cert-card" style="justify-content:center;align-items:center;border-style:dashed;">
+    <button type="button" id="addExtraCertBtn" class="secondary">➕ Extra certificaat toevoegen</button>
+  </div>`;
+
+  grid.innerHTML = cardsHtml + addCardHtml;
+
+  grid.querySelectorAll('[data-cert-edit]').forEach(b => {
+    b.onclick = () => openCertEdit(b.dataset.certEdit);
+  });
+  grid.querySelectorAll('[data-cert-view]').forEach(b => {
+    b.onclick = () => {
+      const c = certs.find(x => x.id === b.dataset.certView);
+      openPdfViewer(c);
+    };
+  });
+  grid.querySelectorAll('[data-cert-clear]').forEach(b => {
+    b.onclick = async () => {
+      const c = certs.find(x => x.id === b.dataset.certClear);
+      if (!c) return;
+      c.fileName = '';
+      c.dataUrl = '';
+      await putCert(c);
+      renderCerts();
+    };
+  });
+  $('addExtraCertBtn').onclick = async () => {
+    const newCert = {
+      id: 'cert_' + Date.now(),
+      title: 'Nieuw certificaat',
+      note: 'Vul type of geldigheid in',
+      fileName: '',
+      dataUrl: '',
+      updatedAt: ''
+    };
+    certs.push(newCert);
+    await putCert(newCert);
+    renderCerts();
+    openCertEdit(newCert.id);
+  };
+}
+
+// Tegels in "Mijn Drone's" (bezit)
+function renderOwnedDroneTiles() {
+  const wrap = $('ownedDroneTiles');
+  if (!wrap) return;
+  if (!drones.length) {
+    wrap.innerHTML = '<p class="muted">Geen drones in je bezit. Klik op "Toevoegen / verwijderen".</p>';
+    return;
+  }
+  wrap.innerHTML = drones.map(d => {
+    const img = droneImageFor(d.name);
+    return `<article class="drone-tile" style="border-top-color:#1267bd;">
+      <div class="drone-photo-wrap">
+        <img class="drone-photo" src="${escapeHtml(img)}" alt="${escapeHtml(d.name)}">
+      </div>
+      <div class="drone-name">${escapeHtml(d.name)}</div>
+      <div><span class="drone-class">${escapeHtml(d.cls || 'Onbekend')}</span></div>
+    </article>`;
+  }).join('');
+}
+
+// Modal beheer
 function renderManageList() {
   const list = $('manageList');
   if (!list) return;
   list.innerHTML = drones.map((d, i) => {
-    const ic = d.icon || defaultIcon(d.name, d.cls);
+    const img = droneImageFor(d.name);
     return `<div class="modal-item">
       <div class="modal-item-info">
-        <span style="font-size:22px">${escapeHtml(ic)}</span>
+        <img src="${escapeHtml(img)}" alt="${escapeHtml(d.name)}">
         <div>
           <b>${escapeHtml(d.name)}</b><br>
           <small>Klasse ${escapeHtml(d.cls || 'Onbekend')}</small>
@@ -45,35 +292,35 @@ function renderManageList() {
   list.querySelectorAll('[data-remove]').forEach(b => {
     b.onclick = () => {
       drones.splice(+b.dataset.remove, 1);
-      save();
+      saveDrones();
       renderManageList();
-      renderDroneTiles();
+      renderOwnedDroneTiles();
+      renderDroneTiles(null);
       reset();
     };
   });
 }
 
+// Tegels in "Mijn drones (vliegstatus)"
 function renderDroneTiles(evaluation = null) {
   const res = $('results');
   if (!res) return;
   if (!drones.length) {
-    res.innerHTML = '<p class="muted">Voeg eerst een drone toe via "Drones beheren".</p>';
+    res.innerHTML = '<p class="muted">Voeg eerst een drone toe via "Mijn Drone's".</p>';
     return;
   }
   res.innerHTML = drones.map(d => {
-    const ic = d.icon || defaultIcon(d.name, d.cls);
+    const img = droneImageFor(d.name);
     const state = evaluation ? evaluation.state : '';
     const dot = evaluation ? evaluation.icon : '⏳';
     const labelText = evaluation ? evaluation.labelText : 'NOG NIET GECONTROLEERD';
     const reason = evaluation ? evaluation.reason : 'Klik op "Controleer mijn drones" voor een check.';
     return `<article class="drone-tile ${state}">
-      <div class="tile-header">
-        <div class="drone-icon">${escapeHtml(ic)}</div>
-        <div class="drone-meta">
-          <div class="drone-name">${escapeHtml(d.name)}</div>
-          <span class="drone-class">${escapeHtml(d.cls || 'Onbekend')}</span>
-        </div>
+      <div class="drone-photo-wrap">
+        <img class="drone-photo" src="${escapeHtml(img)}" alt="${escapeHtml(d.name)}">
       </div>
+      <div class="drone-name">${escapeHtml(d.name)}</div>
+      <div><span class="drone-class">${escapeHtml(d.cls || 'Onbekend')}</span></div>
       <div class="tile-status">${dot} ${escapeHtml(labelText)}</div>
       <p class="tile-reason">${escapeHtml(reason)}</p>
     </article>`;
@@ -123,24 +370,33 @@ $('gps').onclick = () => navigator.geolocation?.getCurrentPosition(p => {
   updateAddress();
 }, () => alert('GPS-locatie niet beschikbaar. Kies handmatig een locatie.'), { enableHighAccuracy: true });
 
-// Pop-up beheer
-const modal = $('manageModal');
-$('openManageModal').onclick = () => { renderManageList(); modal.hidden = false; };
-$('closeManageModal').onclick = () => { modal.hidden = true; };
-modal.addEventListener('click', e => { if (e.target === modal) modal.hidden = true; });
+const manageModal = $('manageModal');
+$('openManageModal').onclick = () => { renderManageList(); manageModal.hidden = false; };
+$('closeManageModal').onclick = () => { manageModal.hidden = true; };
+manageModal.addEventListener('click', e => { if (e.target === manageModal) manageModal.hidden = true; });
+
+$('presetModel').onchange = () => {
+  const val = $('presetModel').value;
+  if (!val) return;
+  $('name').value = val;
+  if (val.includes('Mavic 4')) $('class').value = 'C2';
+  else if (val.includes('Avata 360')) $('class').value = 'C1';
+  else $('class').value = 'C0';
+};
 
 $('add').onclick = () => {
   const n = $('name').value.trim();
   if (!n) return;
-  drones.push({ name: n, cls: $('class').value, icon: $('iconSelect').value });
+  drones.push({ name: n, cls: $('class').value });
   $('name').value = '';
-  save();
+  $('presetModel').value = '';
+  saveDrones();
   renderManageList();
-  renderDroneTiles();
+  renderOwnedDroneTiles();
+  renderDroneTiles(null);
   reset();
 };
 
-// Aeret & GoDrone panelen
 function bindMapPanel(showId, hideId, panelId, frameId, url) {
   const showBtn = $(showId), hideBtn = $(hideId), panel = $(panelId), frame = $(frameId);
   if (showBtn && panel && frame) {
@@ -156,8 +412,10 @@ function bindMapPanel(showId, hideId, panelId, frameId, url) {
 bindMapPanel('showAeret', 'hideAeret', 'aeretPanel', 'aeretFrame', 'https://aeret.kaartviewer.nl/?@dpf_basic');
 bindMapPanel('showGodrone', 'hideGodrone', 'godronePanel', 'godroneFrame', 'https://map.godrone.nl/');
 
-renderDroneTiles();
+renderOwnedDroneTiles();
+renderDroneTiles(null);
 updateAddress();
+loadCerts();
 
 // Luchtruimcheck
 const service = 'https://services-eu1.arcgis.com/OtUwzhpKSdeXgRIB/ArcGIS/rest/services/Airspaces_data/FeatureServer';
@@ -283,7 +541,7 @@ $('check').onclick = async () => {
         state: 'orange',
         icon: '🟠',
         labelText: 'SCHIPHOL CTR: CHECK ZONE 3',
-        reason: 'Sinds 26 nov 2026 mag je in Zone 3 (ca. >5 km van Schiphol) vliegen in de Open categorie. Controleer GoDrone voor de exacte zonegrens.'
+        reason: 'Sinds 26 nov 2026 mag je in Zone 3 in de Open categorie vliegen. Controleer GoDrone voor de exacte zonegrens.'
       };
     } else if (relevant.length > 0) {
       evaluation = {

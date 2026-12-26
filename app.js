@@ -877,11 +877,22 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
     attribution: 'PDOK Natura 2000'
   }).addTo(zonesLayerGroup);
   const center = [lat, lon];
+  const isCtrOnlyCheck = Boolean(
+    Array.isArray(relevantAreas) &&
+    relevantAreas.length > 0 &&
+    relevantAreas.every(a => {
+      const txt = String(a?.p?.Name || a?.p?.Designator || a?.label || '').toUpperCase();
+      return txt.includes('SCHIPHOL') || txt.includes('EHAM') || txt.includes('ROTTERDAM') || txt.includes('EHRD');
+    })
+  ) && !(Array.isArray(window.__lastMilFeatures) && window.__lastMilFeatures.length > 0);
+
   const circle = L.circle(center, {
+    pane: isCtrOnlyCheck ? 'airportOverlayPane' : 'overlayPane',
     radius: Number(radiusMeters) || 1000,
-    color: '#1876dc',
-    weight: 2,
-    fillOpacity: 0.08
+    color: isCtrOnlyCheck ? '#c2410c' : '#1876dc',
+    weight: isCtrOnlyCheck ? 3 : 2,
+    fillColor: isCtrOnlyCheck ? '#f59e0b' : '#1876dc',
+    fillOpacity: isCtrOnlyCheck ? 0.24 : 0.08
   }).addTo(zonesLayerGroup);
 
   L.marker(center).addTo(zonesLayerGroup).bindPopup('Gekozen vliegplek');
@@ -916,11 +927,11 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
       L.circle(center, {
         pane: allCtrZone3 ? 'airportOverlayPane' : 'milOverlayPane',
         radius: Math.min(Number(radiusMeters) || 1000, 1500),
-        color: allCtrZone3 ? '#ea580c' : '#c62828',
-        weight: 2.5,
+        color: allCtrZone3 ? '#c2410c' : '#c62828',
+        weight: 3,
         dashArray: '6,6',
-        fillColor: allCtrZone3 ? '#f97316' : '#c62828',
-        fillOpacity: allCtrZone3 ? 0.22 : 0.18
+        fillColor: allCtrZone3 ? '#f59e0b' : '#c62828',
+        fillOpacity: allCtrZone3 ? 0.26 : 0.18
       }).addTo(zonesLayerGroup).bindPopup(`Luchtruim-overlap (${relevantAreas.length} gebied(en))`);
     }
   }

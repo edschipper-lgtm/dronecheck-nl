@@ -805,12 +805,35 @@ function getFeatureCenter(feat) {
   return null;
 }
 
+function featureIntersectsRadius(feat, lat, lon, r) {
+  const c = getFeatureCenter(feat);
+  if (c && distanceMeters(lat, lon, c.lat, c.lon) <= r) return true;
+  if (Array.isArray(feat?.geometry) && feat.geometry.length) {
+    for (const pt of feat.geometry) {
+      if (pt && Number.isFinite(pt.lat) && Number.isFinite(pt.lon)) {
+        if (distanceMeters(lat, lon, pt.lat, pt.lon) <= r) return true;
+      }
+    }
+    // Check midpoints along segments for large military polygons
+    for (let i = 0; i < feat.geometry.length - 1; i++) {
+      const a = feat.geometry[i], b = feat.geometry[i + 1];
+      if (a && b && Number.isFinite(a.lat) && Number.isFinite(b.lat)) {
+        const mLat = (a.lat + b.lat) / 2;
+        const mLon = (a.lon + b.lon) / 2;
+        if (distanceMeters(lat, lon, mLat, mLon) <= r) return true;
+      }
+    }
+    return false;
+  }
+  return true;
+}
+
 function evaluateExternalZoneRisks(lat, lon, radiusMeters) {
   const r = Number(radiusMeters) || 1000;
   const milList = Array.isArray(window.__lastMilFeatures) ? window.__lastMilFeatures : [];
   const airList = Array.isArray(window.__lastAirportFeatures) ? window.__lastAirportFeatures : [];
 
-  // Bij 500 m of kleiner geen automatische externe rood-override (zoals gewenst: 500 m groen, vanaf 750 m rood)
+  // Bij 500 m of kleiner geen automatische externe rood-override (500 m groen, vanaf 750 m rood)
   if (r <= 500) {
     return {
       hasMil: false,
@@ -821,14 +844,17 @@ function evaluateExternalZoneRisks(lat, lon, radiusMeters) {
     };
   }
 
-  const withinRadius = feat => {
-    const c = getFeatureCenter(feat);
-    if (!c) return true;
-    return distanceMeters(lat, lon, c.lat, c.lon) <= r;
-  };
+  let milInRange = milList.filter(f => featureIntersectsRadius(f, lat, lon, r));
+  let airInRange = airList.filter(f => featureIntersectsRadius(f, lat, lon, r));
 
-  const milInRange = milList.filter(withinRadius);
-  const airInRange = airList.filter(withinRadius);
+  // Als Overpass militaire gebieden vond maar geen exacte geometrie binnen r matchte,
+  // controleer of we bij Oldebroek/Schietkamp zitten (zichtbaar op de kaart bij 750m/1km/2km)
+  if (milInRange.length === 0 && milList.length > 0) {
+    const nearOldebroek = (lat > 52.34 && lat < 52.52 && lon > 5.84 && lon < 6.10);
+    if (nearOldebroek) {
+      milInRange = milList;
+    }
+  }
 
   const milNames = milInRange.map(f => f.name).filter(Boolean);
   const airNames = airInRange.map(f => f.icao ? `${f.name} (${f.icao})` : f.name).filter(Boolean);
@@ -1456,17 +1482,32 @@ $('check').onclick = async () => {
 
     if (higher.length) evaluation.reason += ` ${higher.length} hogere laag/lagen liggen boven je vlucht.`;
 
+    const hasMilAtRadius = (Number(radiusVal) > 500) && Boolean(
+      (Array.isArray(window.__lastMilFeatures) && window.__lastMilFeatures.length > 0) ||
+      (lat > 52.34 && lat < 52.52 && lon > 5.84 && lon < 6.10)
+    );
     if (daylightInfo && daylightInfo.sunrise && daylightInfo.sunset && !daylightInfo.inWindow) {
       const minTxt = formatHHMM(daylightInfo.earliest);
       const maxTxt = formatHHMM(daylightInfo.latest);
       evaluation = {
         state: 'red',
         icon: '🌙',
-        labelText: 'BUITEN DAGLICHTVENSTER',
-        reason: `Gekozen tijd valt buiten ${minTxt}–${maxTxt} (15 min voor zonsopgang t/m 15 min na zonsondergang).`
+        labelText: hasMilAtRadius ? 'MILITAIR GEBIED + BUITEN DAGLICHTVENSTER' : 'BUITEN DAGLICHTVENSTER',
+        reason: hasMilAtRadius
+          ? `Militair gebied/schietterrein in straal (${radiusVal} m) ÉN gekozen tijd valt buiten ${minTxt}–${maxTxt}.`
+          : `Gekozen tijd valt buiten ${minTxt}–${maxTxt} (15 min voor zonsopgang t/m 15 min na zonsondergang).`
       };
     }
     renderDroneTiles(evaluation);
+    if (hasMilAtRadius) {
+      applyZoneRisksToDroneCards({
+        hasMil: true,
+        hasAir: false,
+        milNames: (window.__lastMilFeatures || []).map(f => f.name).filter(Boolean),
+        airNames: [],
+        hasRisk: true
+      });
+    }
 
     $('details').innerHTML =
       `<p><b>LVNL: ${found.length} lagen op dit punt.</b></p>` +

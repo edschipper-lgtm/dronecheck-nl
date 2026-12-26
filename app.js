@@ -568,7 +568,25 @@ async function updateAddress() {
 ['lat', 'lon'].forEach(id => $(id).addEventListener('change', () => { reset(); updateAddress(); }));
 ['when', 'height'].forEach(id => $(id).addEventListener('change', () => { if (id === 'height' && Number($('height').value) > 0) $('height').classList.remove('input-error'); reset(); }));
 $('height').addEventListener('input', () => { if (Number($('height').value) > 0) $('height').classList.remove('input-error'); });
-$('when').value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+(function initSplitDateTime() {
+  const iso = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const [dPart, tPart] = iso.split('T');
+  const dEl = $('whenDate');
+  const tEl = $('whenTime');
+  const wEl = $('when');
+  if (dEl) dEl.value = dPart;
+  if (tEl) tEl.value = tPart;
+  if (wEl) wEl.value = iso;
+  const syncWhen = () => {
+    if (dEl && tEl && wEl && dEl.value && tEl.value) {
+      wEl.value = `${dEl.value}T${tEl.value}`;
+    }
+  };
+  dEl?.addEventListener('change', syncWhen);
+  dEl?.addEventListener('input', syncWhen);
+  tEl?.addEventListener('change', syncWhen);
+  tEl?.addEventListener('input', syncWhen);
+})();
 
 function requestGpsLocation(silent = false) {
   if (!navigator.geolocation) {

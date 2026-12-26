@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 7.3</title>
+  <title>DroneCheck NL 7.4</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -162,7 +162,7 @@
 </head>
 <body>
   <header>
-    <h1>🚁 DroneCheck NL 7.3</h1>
+    <h1>🚁 DroneCheck NL 7.4</h1>
     <p>In één oogopslag: vliegen of niet?</p>
   </header>
 
@@ -192,8 +192,20 @@
       </div>
 
       <div class="grid-fields">
-        <label>Datum en tijd <input id="when" type="datetime-local"></label>
-        <label>Maximale hoogte boven grond (m) <input id="height" type="number" min="1" max="120" value="" placeholder="Verplicht (bijv. 30)" required></label>
+        <label>Datum <input id="whenDate" type="date"></label>
+        <label>Tijd <input id="whenTime" type="time" step="60"></label>
+        <input id="when" type="hidden">
+        <label>Maximale hoogte boven grond (m)
+          <input id="height" type="number" min="5" max="120" step="5" list="heightSteps5" value="" placeholder="Kies (5 t/m 120 m)" required>
+          <datalist id="heightSteps5">
+            <option value="5"></option><option value="10"></option><option value="15"></option><option value="20"></option>
+            <option value="25"></option><option value="30"></option><option value="35"></option><option value="40"></option>
+            <option value="45"></option><option value="50"></option><option value="55"></option><option value="60"></option>
+            <option value="65"></option><option value="70"></option><option value="75"></option><option value="80"></option>
+            <option value="85"></option><option value="90"></option><option value="95"></option><option value="100"></option>
+            <option value="105"></option><option value="110"></option><option value="115"></option><option value="120"></option>
+          </datalist>
+        </label>
       </div>
 
       <div class="hint">🗺️ Tik op de kaart om je geplande vliegplek te kiezen. De blauwe cirkel toont de ingestelde zoekstraal.</div>

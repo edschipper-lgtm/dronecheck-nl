@@ -1,1 +1,119 @@
-<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1267bd"><link rel="manifest" href="manifest.webmanifest"><title>DroneCheck NL 2.3</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>body{margin:0;background:#eef4f8;color:#18344c;font:17px system-ui}header{background:#1267bd;color:white;padding:20px;text-align:center}main{max-width:760px;margin:auto;padding:12px}.card{background:white;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 2px 8px #d7e0e8}label{display:inline-block;margin:8px}input,select{font:inherit;padding:8px;border:1px solid #bdcad8;border-radius:8px;max-width:95%}button,.btn{font:inherit;border:0;background:#1267bd;color:white;border-radius:9px;padding:13px;cursor:pointer;margin:4px;display:inline-block;text-decoration:none}.mainbtn{display:block;width:100%;font-weight:700;font-size:20px}.row{border-radius:12px;padding:15px;margin:10px 0;background:#fff1d9;border-left:8px solid #c58b28}.red{background:#ffe8e7;border-color:#c22}.green{background:#e2f6e9;border-color:#198a44}.orange{background:#fff1d9;border-color:#c58b28}.dot{font-size:28px}small,.muted{color:#587087}details{margin-top:12px}summary{cursor:pointer;font-weight:700}#status{font-weight:700}a{color:#1267bd}h1{margin:0} #aeretFrame{width:100%;height:580px;border:1px solid #bdcad8;border-radius:10px} #map{height:390px;border-radius:14px;margin:12px 0} .hint{background:#eaf3ff;padding:10px;border-radius:9px} </style></head><body><header><h1>🚁 DroneCheck NL 2.3</h1><p>In één oogopslag: vliegen of niet?</p></header><main><section class="card"><h2>📍 Mijn vlucht</h2><button id="gps">Gebruik mijn GPS</button><br><label>Breedtegraad <input id="lat" type="number" step="any" value="52.211516"></label><label>Lengtegraad <input id="lon" type="number" step="any" value="6.005025"></label><br><label>Datum en tijd <input id="when" type="datetime-local"></label><label>Maximale hoogte boven grond (m) <input id="height" type="number" min="1" max="120" value="50"></label><div class="hint">🗺️ Tik op de kaart om je geplande vliegplek te kiezen. De blauwe cirkel toont de ingestelde zoekstraal.</div><div id="map" aria-label="Interactieve kaart met gekozen vlieglocatie"></div><label>Zoekstraal <select id="radius"><option value="1000">1 km</option><option value="3000">3 km</option><option value="5000" selected>5 km</option><option value="10000">10 km</option></select></label><button id="fit">Toon hele cirkel</button><p class="muted">De beoordeling geldt voor dit GPS-punt. Een route of cirkel van 5 km wordt niet automatisch vrijgegeven.</p><button id="check" class="mainbtn">🔎 Controleer mijn drones</button><p id="status">Nog niet gecontroleerd.</p></section><section class="card"><h2>🗺️ Aeret Drone PreFlight binnen de app</h2><p>Bekijk de officiële Aeret-kaart hieronder. Klik in Aeret op de gewenste locatie om de gebieden en voorwaarden te bekijken.</p><button id="showAeret">Toon Aeret-kaart</button><a class="btn" href="https://aeret.kaartviewer.nl/?@dpf_basic" target="_blank" rel="noopener">Open Aeret apart ↗</a><div id="aeretPanel" hidden><p class="muted">De gekozen GPS-positie in DroneCheck NL wordt niet automatisch als marker in Aeret geplaatst. Selecteer de locatie ook op de Aeret-kaart. Als de website insluiten blokkeert, gebruik 'Open Aeret apart'.</p><iframe id="aeretFrame" title="Aeret Drone PreFlight-kaart" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><button id="hideAeret">Sluit Aeret-kaart</button></div><p class="muted">De app leest de inhoud van de externe Aeret-kaart niet automatisch uit. De eindstatus blijft onafhankelijk van dit kaartvenster.</p></section><section class="card"><h2>🚦 Mijn drones</h2><div id="results"></div><p class="muted">🟢 Alleen bij volledig geverifieerde voorwaarden · 🔴 Bevestigd niet toegestaan · 🟠 Onvoldoende zekerheid: nog niet vliegen.</p></section><section class="card"><details><summary>📋 Meer informatie en officiële controles</summary><div id="details">Voer eerst de controle uit.</div><p><a href="https://www.godrone.nl/" target="_blank" rel="noopener">GoDrone</a> · <a href="https://aeret.kaartviewer.nl/?@dpf_basic" target="_blank" rel="noopener">Aeret</a> · <a href="https://eaip.lvnl.nl/" target="_blank" rel="noopener">LVNL-luchtvaartpublicaties</a></p><p>Deze app kan niet zelfstandig actuele NOTAMs, toestemming, pilootbevoegdheid of alle lokale regels bevestigen. Controleer de officiële bronnen voordat je vliegt.</p></details></section><section class="card"><h2>🚁 Drones beheren</h2><div id="manage"></div><label>Naam <input id="name" placeholder="Dronemodel"></label><label>Klasse <select id="class"><option>C0</option><option>C1</option><option>C2</option><option>C3</option><option>C4</option><option>Onbekend</option></select></label><button id="add">Toevoegen</button><p class="muted">Controleer altijd het C-label op je eigen drone.</p></section></main><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="app.js?v=23"></script><script src="map.js?v=23"></script><script src="aeret.js?v=23"></script></body></html>
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1267bd">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>DroneCheck NL 2.4</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    body{margin:0;background:#eef4f8;color:#18344c;font:17px system-ui}
+    header{background:#1267bd;color:white;padding:20px;text-align:center}
+    main{max-width:760px;margin:auto;padding:12px}
+    .card{background:white;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 2px 8px #d7e0e8}
+    label{display:inline-block;margin:8px}
+    input,select{font:inherit;padding:8px;border:1px solid #bdcad8;border-radius:8px;max-width:95%}
+    button,.btn{font:inherit;border:0;background:#1267bd;color:white;border-radius:9px;padding:13px;cursor:pointer;margin:4px;display:inline-block;text-decoration:none}
+    .mainbtn{display:block;width:100%;font-weight:700;font-size:20px}
+    .row{border-radius:12px;padding:15px;margin:10px 0;background:#fff1d9;border-left:8px solid #c58b28}
+    .red{background:#ffe8e7;border-color:#c22}
+    .green{background:#e2f6e9;border-color:#198a44}
+    .orange{background:#fff1d9;border-color:#c58b28}
+    .dot{font-size:28px}
+    small,.muted{color:#587087}
+    details{margin-top:12px}
+    summary{cursor:pointer;font-weight:700}
+    #status{font-weight:700}
+    a{color:#1267bd}
+    h1{margin:0}
+    #aeretFrame{width:100%;height:580px;border:1px solid #bdcad8;border-radius:10px}
+    #map{height:390px;border-radius:14px;margin:12px 0}
+    .hint{background:#eaf3ff;padding:10px;border-radius:9px}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🚁 DroneCheck NL 2.4</h1>
+    <p>In één oogopslag: vliegen of niet?</p>
+  </header>
+  <main>
+    <section class="card">
+      <h2>📍 Mijn vlucht</h2>
+      <button id="gps">Gebruik mijn GPS</button><br>
+      <label>Breedtegraad <input id="lat" type="number" step="any" value="52.211516"></label>
+      <label>Lengtegraad <input id="lon" type="number" step="any" value="6.005025"></label><br>
+      <label>Datum en tijd <input id="when" type="datetime-local"></label>
+      <label>Maximale hoogte boven grond (m) <input id="height" type="number" min="1" max="120" value="50"></label>
+      <div class="hint">🗺️ Tik op de kaart om je geplande vliegplek te kiezen. De blauwe cirkel toont de ingestelde zoekstraal.</div>
+      <div id="map" aria-label="Interactieve kaart met gekozen vlieglocatie"></div>
+      <label>Zoekstraal
+        <select id="radius">
+          <option value="1000">1 km</option>
+          <option value="3000">3 km</option>
+          <option value="5000" selected>5 km</option>
+          <option value="10000">10 km</option>
+        </select>
+      </label>
+      <button id="fit">Toon hele cirkel</button>
+      <p class="muted">De beoordeling geldt voor dit GPS-punt. Een route of cirkel van 5 km wordt niet automatisch vrijgegeven.</p>
+      <button id="check" class="mainbtn">🔎 Controleer mijn drones</button>
+      <p id="status">Nog niet gecontroleerd.</p>
+    </section>
+
+    <section class="card">
+      <h2>🗺️ Aeret Drone PreFlight binnen de app</h2>
+      <p>Bekijk de officiële Aeret-kaart hieronder. Klik in Aeret op de gewenste locatie om de gebieden en voorwaarden te bekijken.</p>
+      <button id="showAeret">Toon Aeret-kaart</button>
+      <a class="btn" href="https://aeret.kaartviewer.nl/?@dpf_basic" target="_blank" rel="noopener">Open Aeret apart ↗</a>
+      <div id="aeretPanel" hidden>
+        <p class="muted">De gekozen GPS-positie in DroneCheck NL wordt niet automatisch als marker in Aeret geplaatst. Selecteer de locatie ook op de Aeret-kaart. Als de website insluiten blokkeert, gebruik 'Open Aeret apart'.</p>
+        <iframe id="aeretFrame" title="Aeret Drone PreFlight-kaart" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <button id="hideAeret">Sluit Aeret-kaart</button>
+      </div>
+      <p class="muted">De app leest de inhoud van de externe Aeret-kaart niet automatisch uit. De eindstatus blijft onafhankelijk van dit kaartvenster.</p>
+    </section>
+
+    <section class="card">
+      <h2>🚦 Mijn drones</h2>
+      <div id="results"></div>
+      <p class="muted">🟢 Alleen bij geen bekende overlap (check NOTAMs) · 🔴 Bevestigd/mogelijk niet toegestaan · 🟠 Onvolledige controle.</p>
+    </section>
+
+    <section class="card">
+      <details>
+        <summary>📋 Meer informatie en officiële controles</summary>
+        <div id="details">Voer eerst de controle uit.</div>
+        <p>
+          <a href="https://www.godrone.nl/" target="_blank" rel="noopener">GoDrone</a> ·
+          <a href="https://aeret.kaartviewer.nl/?@dpf_basic" target="_blank" rel="noopener">Aeret</a> ·
+          <a href="https://eaip.lvnl.nl/" target="_blank" rel="noopener">LVNL-luchtvaartpublicaties</a>
+        </p>
+        <p>Deze app kan niet zelfstandig actuele NOTAMs, toestemming, pilootbevoegdheid of alle lokale regels bevestigen. Controleer de officiële bronnen voordat je vliegt.</p>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>🚁 Drones beheren</h2>
+      <div id="manage"></div>
+      <label>Naam <input id="name" placeholder="Dronemodel"></label>
+      <label>Klasse
+        <select id="class">
+          <option>C0</option>
+          <option>C1</option>
+          <option>C2</option>
+          <option>C3</option>
+          <option>C4</option>
+          <option>Onbekend</option>
+        </select>
+      </label>
+      <button id="add">Toevoegen</button>
+      <p class="muted">Controleer altijd het C-label op je eigen drone.</p>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js?v=24"></script>
+  <script src="map.js?v=24"></script>
+</body>
+</html>

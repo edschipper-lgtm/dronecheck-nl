@@ -1624,8 +1624,7 @@ $('check').onclick = async () => {
     if (higher.length) evaluation.reason += ` ${higher.length} hogere laag/lagen liggen boven je vlucht.`;
 
     const hasMilAtRadius = (Number(radiusVal) > 500) && Boolean(
-      (Array.isArray(window.__lastMilFeatures) && window.__lastMilFeatures.length > 0) ||
-      (lat > 52.34 && lat < 52.52 && lon > 5.84 && lon < 6.10)
+      Array.isArray(window.__lastMilFeatures) && window.__lastMilFeatures.length > 0
     );
     if (daylightInfo && daylightInfo.sunrise && daylightInfo.sunset && !daylightInfo.inWindow) {
       const minTxt = formatHHMM(daylightInfo.earliest);
@@ -1661,19 +1660,32 @@ $('check').onclick = async () => {
       ? 'Controle afgerond: geen bekende luchtruimoverlap in opgehaalde lagen.'
       : 'Controle afgerond met waarschuwingen of controlepunten.';
     const extRisk = evaluateExternalZoneRisks(lat, lon, radiusVal);
+    const isDamSquareInactive = (nameStr) => {
+      const u = String(nameStr || '').toUpperCase();
+      const isDam = u.includes('DAM SQUARE') || u.includes('AMSTERDAM/DAM') || u.includes('EHTSA16A');
+      if (!isDam) return false;
+      const d = chosenDateObj instanceof Date && !Number.isNaN(chosenDateObj.getTime()) ? chosenDateObj : new Date();
+      return !(d.getMonth() === 4 && d.getDate() === 4);
+    };
+
     const nonCtrRelevant = (activeBlockingRelevant || []).filter(x => {
       const txt = String(x.p?.Name || x.p?.Designator || x.label || '').toUpperCase();
       const isCtrOnly = (txt.includes('CTR') && (txt.includes('SCHIPHOL') || txt.includes('EHAM') || txt.includes('ROTTERDAM') || txt.includes('EHRD')));
-      return !isCtrOnly;
+      if (isCtrOnly || isDamSquareInactive(txt)) return false;
+      return true;
     });
     const hasHardAirspaceHit = nonCtrRelevant.length > 0;
     if (extRisk.hasMil || hasHardAirspaceHit) {
+      const filteredExtAir = (extRisk.airNames || []).filter(n => !isDamSquareInactive(n));
+      const mergedAirNames = filteredExtAir.length
+        ? filteredExtAir
+        : nonCtrRelevant.map(x => x.p?.Name || x.p?.Designator || x.label).filter(Boolean);
       const mergedRisk = {
         hasMil: extRisk.hasMil,
-        hasAir: extRisk.hasAir || hasHardAirspaceHit,
+        hasAir: mergedAirNames.length > 0 || hasHardAirspaceHit,
         milNames: extRisk.milNames,
-        airNames: extRisk.airNames.length ? extRisk.airNames : nonCtrRelevant.map(x => x.p?.Name || x.p?.Designator || x.label).filter(Boolean),
-        hasRisk: true
+        airNames: mergedAirNames,
+        hasRisk: Boolean(extRisk.hasMil || mergedAirNames.length > 0 || hasHardAirspaceHit)
       };
       applyZoneRisksToDroneCards(mergedRisk);
       $('status').textContent = extRisk.hasMil

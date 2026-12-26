@@ -152,6 +152,60 @@ function openCertEdit(id) {
 $('cancelCertEditBtn').onclick = () => { certEditModal.hidden = true; };
 certEditModal.addEventListener('click', e => { if (e.target === certEditModal) certEditModal.hidden = true; });
 
+
+async function extractCertInfoFromPdf(file) {
+  if (!file || !window.pdfjsLib) return null;
+  try {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+    let text = '';
+    const pages = Math.min(pdf.numPages, 3);
+    for (let i = 1; i <= pages; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      text += ' ' + content.items.map(it => it.str).join(' ');
+    }
+    const clean = text.replace(/\s+/g, ' ').trim();
+
+    // Detect category
+    let category = '';
+    if (/A1\s*\/\s*A3|A1\/A3/i.test(clean)) category = 'Open categorie A1/A3';
+    if (/\bA2\b/i.test(clean)) category = category ? 'Open categorie A1/A2/A3' : 'Open categorie A2';
+    if (/\bSTS[-\s]?0?[12]\b|\bPDRA\b|SPECIFIC/i.test(clean)) category = 'Specific categorie (STS/PDRA)';
+
+    // Detect expiry date (dd-mm-yyyy, dd/mm/yyyy, yyyy-mm-dd)
+    let expiry = '';
+    const labelMatch = clean.match(/(?:geldig tot|valid until|expir(?:y|es|ation)|vervaldatum)[^0-9]{0,20}(\d{1,2}[-\/.]\d{1,2}[-\/.]\d{4}|\d{4}[-\/.]\d{1,2}[-\/.]\d{1,2})/i);
+    if (labelMatch) {
+      expiry = labelMatch[1];
+    } else {
+      const dates = clean.match(/\b(\d{1,2}[-\/.]\d{1,2}[-\/.]20\d{2}|20\d{2}[-\/.]\d{1,2}[-\/.]\d{1,2})\b/g);
+      if (dates && dates.length) expiry = dates[dates.length - 1];
+    }
+
+    return { category, expiry };
+  } catch {
+    return null;
+  }
+}
+
+$('certFileInput')?.addEventListener('change', async () => {
+  const file = $('certFileInput').files?.[0];
+  if (!file) return;
+  const info = await extractCertInfoFromPdf(file);
+  if (!info) return;
+  const noteParts = [];
+  if (info.category) noteParts.push(info.category);
+  if (info.expiry) noteParts.push('Geldig tot: ' + info.expiry);
+  if (noteParts.length) {
+    $('certNoteInput').value = noteParts.join(' · ');
+  }
+  if (info.category && !$('certNameInput').value.trim()) {
+    $('certNameInput').value = info.category;
+  }
+});
+
 $('saveCertEditBtn').onclick = async () => {
   const c = certs.find(x => x.id === activeCertEditId);
   if (!c) return;
@@ -203,9 +257,8 @@ function renderCerts() {
       <div class="cert-meta">${escapeHtml(c.note || 'Geen opmerking')}</div>
       <div class="cert-meta">${hasPdf ? '✅ PDF: ' + escapeHtml(c.fileName || 'bestand.pdf') + (c.updatedAt ? ' (' + escapeHtml(c.updatedAt) + ')' : '') : '⚠️ Nog geen PDF geüpload'}</div>
       <div class="cert-actions">
-        <button type="button" class="secondary" data-cert-edit="${escapeHtml(c.id)}">✏️ Wijzigen / PDF</button>
         ${hasPdf ? `<button type="button" data-cert-view="${escapeHtml(c.id)}">👁️ Bekijken</button>` : ''}
-        ${hasPdf ? `<button type="button" class="danger" data-cert-clear="${escapeHtml(c.id)}">🗑️</button>` : ''}
+        <button type="button" class="secondary" data-cert-edit="${escapeHtml(c.id)}">✏️ Wijzigen / PDF</button>
       </div>
     </div>`;
   }).join('');

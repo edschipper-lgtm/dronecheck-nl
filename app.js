@@ -783,12 +783,6 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
   const hasAirspace = Boolean(relevantAreas?.length);
 
   const card = $('zonesMapCard');
-  if (!hasRoad && !hasRail && !hasAirspace) {
-    wrap.hidden = true;
-    if (card) card.hidden = true;
-    return;
-  }
-
   wrap.hidden = false;
   if (card) card.hidden = false;
   if (!zonesMapInstance) {
@@ -885,6 +879,31 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
     }
   }
 
+  if (Array.isArray(window.__lastMilFeatures) && window.__lastMilFeatures.length) {
+    for (const feat of window.__lastMilFeatures.slice(0, 30)) {
+      const popup = '🪖 Militair gebied: ' + escapeHtml(feat.name);
+      if (Array.isArray(feat.geometry) && feat.geometry.length > 2) {
+        const pts = feat.geometry.map(p => [p.lat, p.lon]);
+        L.polygon(pts, {
+          color: '#b71c1c',
+          weight: 2.5,
+          dashArray: '6,4',
+          fillColor: '#d32f2f',
+          fillOpacity: 0.28
+        }).addTo(zonesLayerGroup).bindPopup(popup);
+      } else if (feat.center && feat.center.lat && feat.center.lon) {
+        L.circle([feat.center.lat, feat.center.lon], {
+          radius: 400,
+          color: '#b71c1c',
+          weight: 2.5,
+          dashArray: '6,4',
+          fillColor: '#d32f2f',
+          fillOpacity: 0.28
+        }).addTo(zonesLayerGroup).bindPopup(popup);
+      }
+    }
+  }
+
   setTimeout(() => {
     zonesMapInstance.invalidateSize();
     zonesMapInstance.fitBounds(circle.getBounds(), { padding: [16, 16] });
@@ -955,6 +974,10 @@ async function checkNatura2000(lat, lon, radiusMeters) {
       way["boundary"="protected_area"](around:${r},${lat},${lon});
       relation["leisure"="nature_reserve"](around:${r},${lat},${lon});
       way["leisure"="nature_reserve"](around:${r},${lat},${lon});
+      relation["landuse"="military"](around:${r},${lat},${lon});
+      way["landuse"="military"](around:${r},${lat},${lon});
+      way["military"](around:${r},${lat},${lon});
+      relation["military"](around:${r},${lat},${lon});
     );out tags center geom;`;
     const resp = await fetch('https://overpass-api.de/api/interpreter', {
       method: 'POST',
@@ -966,9 +989,16 @@ async function checkNatura2000(lat, lon, radiusMeters) {
     const els = Array.isArray(data.elements) ? data.elements : [];
     const names = [...new Set(els.map(e => e.tags?.name || e.tags?.['name:nl']).filter(Boolean))];
     window.__lastN2kFeatures = els
-      .filter(e => e.tags?.name || e.tags?.['name:nl'])
+      .filter(e => (e.tags?.name || e.tags?.['name:nl']) && !e.tags?.military && e.tags?.landuse !== 'military')
       .map(e => ({
         name: e.tags.name || e.tags['name:nl'],
+        center: e.center || null,
+        geometry: e.geometry || null
+      }));
+    window.__lastMilFeatures = els
+      .filter(e => e.tags?.military || e.tags?.landuse === 'military')
+      .map(e => ({
+        name: e.tags?.name || e.tags?.['name:nl'] || 'Militair terrein / luchtruim',
         center: e.center || null,
         geometry: e.geometry || null
       }));

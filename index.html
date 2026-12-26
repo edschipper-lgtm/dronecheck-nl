@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 3.9</title>
+  <title>DroneCheck NL 4.0</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -20,6 +20,9 @@
     .grid-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 10px 0; }
     label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; color: #365067; }
     input, select { font: inherit; padding: 9px 10px; border: 1px solid #bdcad8; border-radius: 9px; width: 100%; background: #fff; color: #18344c; }
+    .n2k-box { background: #f2f8f3; border: 1px solid #b8d8be; border-left: 6px solid #2e7d32; border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-size: 14px; color: #18344c; }
+    .n2k-box.warn { background: #fff7e8; border-color: #f0c97a; border-left-color: #c58b28; }
+    .n2k-box strong { display: block; margin-bottom: 4px; }
     .notam-box { background: #f4f8fc; border: 1px solid #cbd9e8; border-left: 6px solid #1267bd; border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-size: 14px; color: #18344c; }
     .notam-box strong { display: block; margin-bottom: 4px; }
     .input-error { border: 2px solid #c62828 !important; background: #fff4f4 !important; box-shadow: 0 0 0 3px rgba(198,40,40,0.18); }
@@ -95,7 +98,7 @@
 </head>
 <body>
   <header>
-    <h1>🚁 DroneCheck NL 3.9</h1>
+    <h1>🚁 DroneCheck NL 4.0</h1>
     <p>In één oogopslag: vliegen of niet?</p>
   </header>
 
@@ -128,11 +131,16 @@
       <div class="radius-row">
         <label>Zoekstraal
           <select id="radius">
-            <option value="1000" selected>1 km</option>
-            <option value="3000">3 km</option>
-            <option value="5000">5 km</option>
-            <option value="10000">10 km</option>
-          </select>
+          <option value="100">100 m</option>
+          <option value="250">250 m</option>
+          <option value="500">500 m</option>
+          <option value="750">750 m</option>
+          <option value="1000" selected>1 km</option>
+          <option value="2000">2 km</option>
+          <option value="3000">3 km</option>
+          <option value="4000">4 km</option>
+          <option value="5000">5 km</option>
+        </select>
         </label>
         <button id="fit" class="secondary">Toon hele cirkel</button>
       </div>
@@ -147,6 +155,7 @@
       <div id="results" class="tile-grid"></div>
       <div id="infraWarning" class="infra-box" hidden></div>
       <div id="notamBox" class="notam-box" hidden></div>
+      <div id="n2kBox" class="n2k-box" hidden></div>
       <div id="zonesMapWrap" class="zones-map-wrap" hidden>
         <strong>🗺️ Kaartweergave probleemgebieden in GPS-cirkel</strong>
         <div id="zonesMap" aria-label="Kaart met probleemgebieden in de GPS-cirkel"></div>
@@ -332,7 +341,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="app.js?v=39"></script>
-  <script src="map.js?v=39"></script>
+  <script src="app.js?v=40"></script>
+  <script src="map.js?v=40"></script>
 </body>
 </html>

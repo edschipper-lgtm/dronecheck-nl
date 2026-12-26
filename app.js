@@ -534,6 +534,7 @@ function reset() {
   $('details').textContent = 'Voer de controle opnieuw uit.';
   renderInfraWarning(null);
   const nb = $('notamBox'); if (nb) { nb.hidden = true; nb.innerHTML = ''; }
+  renderNatura2000(null);
   const zw = $('zonesMapWrap'); if (zw) zw.hidden = true;
 }
 
@@ -917,6 +918,56 @@ function renderNotamStatus(lat, lon, whenVal) {
     <a href="https://eaip.lvnl.nl/" target="_blank" rel="noopener">LVNL eAIP</a>.`;
 }
 
+
+async function checkNatura2000(lat, lon, radiusMeters) {
+  const r = Math.min(Math.max(Number(radiusMeters) || 1000, 100), 5000);
+  // Query PDOK Natura 2000 WFS/ArcGIS or Overpass boundary=protected_area / leisure=nature_reserve
+  try {
+    const query = `[out:json][timeout:10];(
+      relation["boundary"="protected_area"](around:${r},${lat},${lon});
+      way["boundary"="protected_area"](around:${r},${lat},${lon});
+    );out tags center;`;
+    const resp = await fetch('https://overpass-api.de/api/interpreter', {
+      method: 'POST',
+      body: 'data=' + encodeURIComponent(query),
+      cache: 'no-store'
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    const els = Array.isArray(data.elements) ? data.elements : [];
+    const names = [...new Set(els.map(e => e.tags?.name || e.tags?.['name:nl']).filter(Boolean))];
+    return { names, radius: r };
+  } catch (err) {
+    return { error: err.message, radius: r };
+  }
+}
+
+function renderNatura2000(res) {
+  const box = $('n2kBox');
+  if (!box) return;
+  if (!res) {
+    box.hidden = true;
+    box.innerHTML = '';
+    return;
+  }
+  box.hidden = false;
+  if (res.error) {
+    box.className = 'n2k-box warn';
+    box.innerHTML = `<strong>🌿 Natura 2000: controle niet beschikbaar</strong>
+      Kon Natura 2000-gegevens niet ophalen (${escapeHtml(res.error)}). Controleer natuurgebieden en rustperiodes handmatig.`;
+    return;
+  }
+  if (!res.names.length) {
+    box.className = 'n2k-box';
+    box.innerHTML = `<strong>🌿 Natura 2000 (${res.radius >= 1000 ? (res.radius/1000)+' km' : res.radius+' m'} cirkel)</strong>
+      Geen Natura 2000-gebieden gevonden binnen de ingestelde straal.`;
+    return;
+  }
+  box.className = 'n2k-box warn';
+  box.innerHTML = `<strong>🌿 Waarschuwing: Natura 2000 in je GPS-cirkel</strong>
+    Gevonden gebied(en): <strong>${escapeHtml(res.names.slice(0, 6).join(', '))}</strong>. Houd rekening met rustperiodes, verstoring van dieren en lokale regels.`;
+}
+
 $('check').onclick = async () => {
   const lat = +$('lat').value, lon = +$('lon').value, h = +$('height').value;
   const heightEl = $('height');
@@ -958,6 +1009,8 @@ $('check').onclick = async () => {
     }
     renderInfraWarning(infraResult);
     renderNotamStatus(lat, lon, $('when')?.value);
+    const n2kRes = await checkNatura2000(lat, lon, radiusVal);
+    renderNatura2000(n2kRes);
 
     const evaluated = found.map(x => ({ ...x, assessment: assess(x.p, h, elevation) }));
     const relevant = evaluated.filter(x => x.assessment.status === 'relevant');

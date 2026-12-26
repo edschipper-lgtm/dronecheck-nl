@@ -1,0 +1,28 @@
+{
+  "type": "FeatureCollection",
+  "name": "DroneCheck NL - UAS Zones",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "CTR Schiphol - UAS Zone 3 (voorbeeld)",
+        "zone": "Zone 3",
+        "airspace": "CTR3",
+        "icao": "EHAM",
+        "maxHeightM": 120,
+        "status": "green",
+        "note": "Toegestaan tot 120 m AGL in Open categorie mits daglichtvenster en geen actieve NOTAMs."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [4.885, 52.375],
+          [4.925, 52.375],
+          [4.925, 52.405],
+          [4.885, 52.405],
+          [4.885, 52.375]
+        ]]
+      }
+    }
+  ]
+}

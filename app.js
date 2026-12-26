@@ -1431,6 +1431,52 @@ function isCtr3Zone(item, heightMeters) {
   return hasCtr3 && within120;
 }
 
+
+let __uasGeoJsonCache = null;
+
+async function loadUasZonesGeoJson() {
+  if (__uasGeoJsonCache !== null) return __uasGeoJsonCache;
+  try {
+    const r = await fetch('uas-zones.geojson?v=71', { cache: 'no-store' });
+    if (r.ok) {
+      const data = await r.json();
+      if (data && Array.isArray(data.features)) {
+        __uasGeoJsonCache = data.features;
+        return __uasGeoJsonCache;
+      }
+    }
+  } catch (_) {}
+  __uasGeoJsonCache = [];
+  return __uasGeoJsonCache;
+}
+
+function pointInRing(lon, lat, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1];
+    const xj = ring[j][0], yj = ring[j][1];
+    const intersect = ((yi > lat) !== (yj > lat)) &&
+      (lon < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function findMatchingUasZones(lat, lon, features) {
+  if (!Array.isArray(features) || !features.length) return [];
+  return features.filter(f => {
+    const g = f?.geometry;
+    if (!g) return false;
+    if (g.type === 'Polygon' && Array.isArray(g.coordinates?.[0])) {
+      return pointInRing(lon, lat, g.coordinates[0]);
+    }
+    if (g.type === 'MultiPolygon' && Array.isArray(g.coordinates)) {
+      return g.coordinates.some(poly => Array.isArray(poly?.[0]) && pointInRing(lon, lat, poly[0]));
+    }
+    return false;
+  });
+}
+
 $('check').onclick = async () => {
   const lat = +$('lat').value, lon = +$('lon').value, h = +$('height').value;
   const heightEl = $('height');
@@ -1547,17 +1593,31 @@ $('check').onclick = async () => {
         reason: `${activeBlockingRelevant.length} actief luchtvaartgebied(en) kunnen jouw vlucht raken. Controleer voorwaarden/toestemming.`
       };
     } else if (hasCtr3Only || inactiveTsaItems.length > 0) {
+      const daylightOk = Boolean(daylightInfo && daylightInfo.inWindow);
+      const uasFeatures = await loadUasZonesGeoJson();
+      const matchedUas = findMatchingUasZones(lat, lon, uasFeatures);
+      const uasNames = matchedUas.map(f => f.properties?.name || f.properties?.zone).filter(Boolean);
       const notes = [];
-      if (hasCtr3Only) notes.push('CTR3 tot 120 m AGL (controleer NOTAMs/voorwaarden)');
+      if (hasCtr3Only) notes.push('CTR3 / Zone 3 tot 120 m AGL');
+      if (uasNames.length) notes.push(`GeoJSON: ${uasNames.join(', ')}`);
       if (inactiveTsaItems.length > 0) {
         notes.push(`${inactiveTsaItems.length} datumgebonden TSA buiten actieve datum (bijv. 4 mei)`);
       }
-      evaluation = {
-        state: 'orange',
-        icon: '🟠',
-        labelText: hasCtr3Only ? 'CTR3 (TOT 120M): CHECK ZONE / NOTAM' : 'TSA BUITEN DATUM: CHECK NOTAM',
-        reason: `${notes.join(' · ')}. Controleer altijd GoDrone/Aeret voor actuele NOTAMs.`
-      };
+      if (hasCtr3Only && daylightOk) {
+        evaluation = {
+          state: 'green',
+          icon: '🟢',
+          labelText: 'CTR3 / ZONE 3: TOEGESTAAN (TOT 120M)',
+          reason: `${notes.join(' · ')} · datum & tijd binnen daglichtvenster. Controleer altijd GoDrone/Aeret voor actuele NOTAMs.`
+        };
+      } else {
+        evaluation = {
+          state: 'orange',
+          icon: '🟠',
+          labelText: hasCtr3Only ? 'CTR3 (TOT 120M): CHECK ZONE / NOTAM' : 'TSA BUITEN DATUM: CHECK NOTAM',
+          reason: `${notes.join(' · ')}. Controleer altijd GoDrone/Aeret voor actuele NOTAMs.`
+        };
+      }
     }
 
     if (higher.length) evaluation.reason += ` ${higher.length} hogere laag/lagen liggen boven je vlucht.`;

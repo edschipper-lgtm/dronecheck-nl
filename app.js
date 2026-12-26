@@ -536,7 +536,7 @@ function reset() {
   const nb = $('notamBox'); if (nb) { nb.hidden = true; nb.innerHTML = ''; }
   renderNatura2000(null);
   const zw = $('zonesMapWrap'); if (zw) zw.hidden = true;
-  const zc = $('zonesMapCard'); if (zc) { zc.hidden = true; zc.classList.remove('danger-border'); }
+  const zc = $('zonesMapCard'); if (zc) { zc.hidden = true; zc.classList.remove('danger-border', 'warn-border'); }
 }
 
 let addrTimer = null;
@@ -888,16 +888,25 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
 
   if (hasAirspace) {
     let drewPolygon = false;
+    const isAreaCtrZone3 = area => {
+      const txt = String(area?.p?.Name || area?.p?.Designator || area?.label || '').toUpperCase();
+      return txt.includes('SCHIPHOL') || txt.includes('EHAM') || txt.includes('ROTTERDAM') || txt.includes('EHRD');
+    };
+    const allCtrZone3 = relevantAreas.every(isAreaCtrZone3);
     for (const area of relevantAreas) {
       const rings = area.geometry?.rings;
       if (Array.isArray(rings) && rings.length) {
         drewPolygon = true;
+        const isCtr = isAreaCtrZone3(area);
+        const col = isCtr ? '#ea580c' : '#c62828';
+        const fillCol = isCtr ? '#f97316' : '#c62828';
         const latlngs = rings.map(ring => ring.map(pt => [pt[1], pt[0]]));
         L.polygon(latlngs, {
-          color: '#c62828',
-          weight: 2,
-          fillColor: '#c62828',
-          fillOpacity: 0.22
+          pane: isCtr ? 'airportOverlayPane' : 'milOverlayPane',
+          color: col,
+          weight: 2.5,
+          fillColor: fillCol,
+          fillOpacity: isCtr ? 0.22 : 0.28
         }).addTo(zonesLayerGroup).bindPopup(
           `<strong>${escapeHtml(area.p?.Name || area.p?.Designator || area.label || 'Luchtruimgebied')}</strong><br>${escapeHtml(area.assessment?.text || '')}`
         );
@@ -905,12 +914,13 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
     }
     if (!drewPolygon) {
       L.circle(center, {
+        pane: allCtrZone3 ? 'airportOverlayPane' : 'milOverlayPane',
         radius: Math.min(Number(radiusMeters) || 1000, 1500),
-        color: '#c62828',
-        weight: 2,
+        color: allCtrZone3 ? '#ea580c' : '#c62828',
+        weight: 2.5,
         dashArray: '6,6',
-        fillColor: '#c62828',
-        fillOpacity: 0.14
+        fillColor: allCtrZone3 ? '#f97316' : '#c62828',
+        fillOpacity: allCtrZone3 ? 0.22 : 0.18
       }).addTo(zonesLayerGroup).bindPopup(`Luchtruim-overlap (${relevantAreas.length} gebied(en))`);
     }
   }
@@ -1296,8 +1306,10 @@ $('check').onclick = async () => {
     }
     const zCard = $('zonesMapCard');
     if (zCard) {
-      const hasRedDrone = Boolean($('results')?.querySelector('.drone-card.bad, .drone-card.red, .status.bad, .status.red')) || (relevant && relevant.length > 0) || extRisk.hasRisk;
+      const hasRedDrone = Boolean($('results')?.querySelector('.drone-tile.red, .drone-card.bad, .drone-card.red, .status.bad, .status.red')) || extRisk.hasMil || hasHardAirspaceHit;
+      const hasOrangeCtr = !hasRedDrone && evaluation.state === 'orange';
       zCard.classList.toggle('danger-border', hasRedDrone);
+      zCard.classList.toggle('warn-border', hasOrangeCtr);
       zCard.hidden = false;
       setTimeout(() => {
         zCard.scrollIntoView({ behavior: 'smooth', block: 'start' });

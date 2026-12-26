@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 4.6</title>
+  <title>DroneCheck NL 4.8</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -38,6 +38,16 @@
     .address-search-row input { flex: 1 1 260px; }
     .zones-map-wrap { margin-top: 12px; border: 1px solid #d7e0e8; border-radius: 12px; padding: 12px; background: #f8fafc; }
     #zonesMap { height: 320px; border-radius: 10px; margin-top: 8px; border: 1px solid #bdcad8; }
+    .ext-modal { position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.65); display: flex; align-items: center; justify-content: center; padding: 12px; }
+    .ext-modal[hidden] { display: none; }
+    .ext-modal-card { background: #fff; border-radius: 14px; width: min(1100px, 100%); height: min(88vh, 860px); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.35); }
+    .ext-modal-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; background: #f1f5f9; border-bottom: 1px solid #cbd5e1; }
+    .ext-modal-title { font-weight: 700; font-size: 15px; color: #0f172a; }
+    .ext-modal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .ext-modal-btn { padding: 6px 12px; border-radius: 8px; border: 1px solid #94a3b8; background: #fff; color: #0f172a; font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .ext-modal-btn.primary { background: #1876dc; border-color: #1876dc; color: #fff; }
+    .ext-modal-note { font-size: 12px; color: #334155; background: #eff6ff; padding: 6px 14px; border-bottom: 1px solid #bfdbfe; }
+    .ext-modal-frame { flex: 1; width: 100%; border: 0; background: #fff; }
     .ext-check-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
     .ext-check-btn { flex: 1 1 240px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 14px; border-radius: 10px; font-weight: 700; font-size: 14px; text-decoration: none; border: 1px solid #1876dc; background: #eef6ff; color: #0f4c81; }
     .ext-check-btn:hover { background: #dceeff; }
@@ -97,11 +107,23 @@
     .modal-item-info img { width: 64px; height: 64px; object-fit: contain; background: #fff; border-radius: 8px; padding: 4px; border: 1px solid #dce6f0; transform: scale(1.12); }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
     .pdf-frame { width: 100%; height: 70vh; border: 1px solid #bdcad8; border-radius: 10px; }
+
+    @media (max-width: 640px) {
+      .grid, .row, .form-grid, .two-col { grid-template-columns: 1fr !important; }
+      input[type="datetime-local"], input[type="number"], input[type="text"], select {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      .ext-check-row { flex-direction: column; }
+      .ext-check-btn { width: 100%; flex: 1 1 auto; text-align: center; }
+      .card { padding: 14px; }
+    }
   </style>
 </head>
 <body>
   <header>
-    <h1>🚁 DroneCheck NL 4.6</h1>
+    <h1>🚁 DroneCheck NL 4.8</h1>
     <p>In één oogopslag: vliegen of niet?</p>
   </header>
 
@@ -166,8 +188,8 @@
         </div>
       </div>
       <div class="ext-check-row" id="externalMapLinks">
-        <a id="godroneLink" class="ext-check-btn" href="https://map.godrone.nl/" target="_blank" rel="noopener noreferrer">controleer GPS locatie op Godrone</a>
-        <a id="aeretLink" class="ext-check-btn" href="https://aeret.kaartviewer.nl/?@dpf_basic" target="_blank" rel="noopener noreferrer">controleer GPS locatie op Aeret</a>
+        <button id="godroneLink" type="button" class="ext-check-btn">Controleer NOTAMs en GPS op GoDrone</button>
+        <button id="aeretLink" type="button" class="ext-check-btn">Controleer NOTAMs en GPS op Aeret</button>
       </div>
     </section>
 
@@ -353,7 +375,21 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="app.js?v=46"></script>
-  <script src="map.js?v=46"></script>
+  <script src="app.js?v=48"></script>
+  <script src="map.js?v=48"></script>
+  <div id="extMapModal" class="ext-modal" hidden role="dialog" aria-modal="true" aria-labelledby="extMapModalTitle">
+    <div class="ext-modal-card">
+      <div class="ext-modal-head">
+        <div id="extMapModalTitle" class="ext-modal-title">Externe luchtruimkaart</div>
+        <div class="ext-modal-actions">
+          <button id="extCopyCoordsBtn" type="button" class="ext-modal-btn primary">📋 Kopieer coördinaten</button>
+          <a id="extOpenNewTab" class="ext-modal-btn" href="#" target="_blank" rel="noopener noreferrer">↗ Open apart</a>
+          <button id="extCloseModalBtn" type="button" class="ext-modal-btn">✕ Sluiten</button>
+        </div>
+      </div>
+      <div id="extMapModalNote" class="ext-modal-note"></div>
+      <iframe id="extMapFrame" class="ext-modal-frame" title="Externe luchtruimkaart" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    </div>
+  </div>
 </body>
 </html>

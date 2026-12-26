@@ -1160,23 +1160,81 @@ $('check').onclick = async () => {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 
-function updateExternalMapLinks() {
+function getExternalMapUrls() {
   const lat = Number($('lat')?.value);
   const lon = Number($('lon')?.value);
-  const gLink = $('godroneLink');
-  const aLink = $('aeretLink');
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
-  const latStr = lat.toFixed(6);
-  const lonStr = lon.toFixed(6);
-  if (gLink) {
-    gLink.href = `https://map.godrone.nl/#loc=${encodeURIComponent(latStr)},${encodeURIComponent(lonStr)},13`;
-    gLink.title = `Open GoDrone (GPS: ${latStr}, ${lonStr})`;
-  }
-  if (aLink) {
-    aLink.href = `https://aeret.kaartviewer.nl/?@dpf_basic`;
-    aLink.title = `Open Aeret (GPS: ${latStr}, ${lonStr})`;
-  }
+  const valid = Number.isFinite(lat) && Number.isFinite(lon);
+  const latStr = valid ? lat.toFixed(6) : '';
+  const lonStr = valid ? lon.toFixed(6) : '';
+  return {
+    valid,
+    latStr,
+    lonStr,
+    godrone: valid ? `https://map.godrone.nl/#loc=${encodeURIComponent(latStr)},${encodeURIComponent(lonStr)},13` : 'https://map.godrone.nl/',
+    aeret: 'https://aeret.kaartviewer.nl/?@dpf_basic'
+  };
 }
+
+function updateExternalMapLinks() {
+  const u = getExternalMapUrls();
+  const gBtn = $('godroneLink');
+  const aBtn = $('aeretLink');
+  if (!u.valid) return;
+  if (gBtn) gBtn.title = `Open GoDrone in pop-up (GPS: ${u.latStr}, ${u.lonStr})`;
+  if (aBtn) aBtn.title = `Open Aeret in pop-up (GPS: ${u.latStr}, ${u.lonStr})`;
+}
+
+function openExternalMapModal(kind) {
+  const modal = $('extMapModal');
+  const title = $('extMapModalTitle');
+  const note = $('extMapModalNote');
+  const frame = $('extMapFrame');
+  const newTab = $('extOpenNewTab');
+  if (!modal || !frame) return;
+
+  const u = getExternalMapUrls();
+  const coordsText = u.valid ? `${u.latStr}, ${u.lonStr}` : '';
+  if (kind === 'godrone') {
+    if (title) title.textContent = `GoDrone luchtruimkaart (${coordsText || 'geen GPS'})`;
+    if (note) note.textContent = 'GoDrone wordt direct geopend op jouw GPS-locatie. Wordt de kaart niet geladen door browserbeveiliging? Gebruik dan "↗ Open apart".';
+    frame.src = u.godrone;
+    if (newTab) newTab.href = u.godrone;
+  } else {
+    if (title) title.textContent = `Aeret Kaartviewer (${coordsText || 'geen GPS'})`;
+    if (note) note.textContent = coordsText
+      ? `Plak "${coordsText}" in de zoekbalk ("RD of Lat Lon") en kies "Coördinaat" om direct in te zoomen. (De coördinaten zijn al gekopieerd naar je klembord indien toegestaan.)`
+      : 'Gebruik de zoekbalk ("RD of Lat Lon") en kies "Coördinaat".';
+    if (coordsText && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(coordsText).catch(() => {});
+    }
+    frame.src = u.aeret;
+    if (newTab) newTab.href = u.aeret;
+  }
+  modal.hidden = false;
+}
+
+function closeExternalMapModal() {
+  const modal = $('extMapModal');
+  const frame = $('extMapFrame');
+  if (modal) modal.hidden = true;
+  if (frame) frame.src = 'about:blank';
+}
+
+$('godroneLink')?.addEventListener('click', () => openExternalMapModal('godrone'));
+$('aeretLink')?.addEventListener('click', () => openExternalMapModal('aeret'));
+$('extCloseModalBtn')?.addEventListener('click', closeExternalMapModal);
+$('extMapModal')?.addEventListener('click', e => { if (e.target === $('extMapModal')) closeExternalMapModal(); });
+$('extCopyCoordsBtn')?.addEventListener('click', () => {
+  const u = getExternalMapUrls();
+  if (!u.valid) return;
+  const txt = `${u.latStr}, ${u.lonStr}`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => {
+      const btn = $('extCopyCoordsBtn');
+      if (btn) { btn.textContent = '✅ Gekopieerd!'; setTimeout(() => { btn.textContent = '📋 Kopieer coördinaten'; }, 1500); }
+    }).catch(() => {});
+  }
+});
 
 ['lat', 'lon'].forEach(id => {
   $(id)?.addEventListener('change', updateExternalMapLinks);

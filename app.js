@@ -363,13 +363,24 @@ async function updateAddress() {
 ['when', 'height'].forEach(id => $(id).addEventListener('change', reset));
 $('when').value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
-$('gps').onclick = () => navigator.geolocation?.getCurrentPosition(p => {
-  $('lat').value = p.coords.latitude.toFixed(6);
-  $('lon').value = p.coords.longitude.toFixed(6);
-  $('lat').dispatchEvent(new Event('change'));
-  reset();
-  updateAddress();
-}, () => alert('GPS-locatie niet beschikbaar. Kies handmatig een locatie.'), { enableHighAccuracy: true });
+function requestGpsLocation(silent = false) {
+  if (!navigator.geolocation) {
+    if (!silent) alert('GPS-locatie niet beschikbaar. Kies handmatig een locatie.');
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(p => {
+    $('lat').value = p.coords.latitude.toFixed(6);
+    $('lon').value = p.coords.longitude.toFixed(6);
+    $('lat').dispatchEvent(new Event('change'));
+    reset();
+    updateAddress();
+  }, () => {
+    if (!silent) alert('GPS-locatie niet beschikbaar. Kies handmatig een locatie.');
+  }, { enableHighAccuracy: true, timeout: 8000 });
+}
+
+$('gps').onclick = () => requestGpsLocation(false);
+
 
 const manageModal = $('manageModal');
 $('openManageModal').onclick = () => { renderManageList(); manageModal.hidden = false; };
@@ -416,6 +427,7 @@ bindMapPanel('showGodrone', 'hideGodrone', 'godronePanel', 'godroneFrame', 'http
 renderOwnedDroneTiles();
 renderDroneTiles(null);
 updateAddress();
+requestGpsLocation(true);
 loadCerts();
 
 // Luchtruimcheck

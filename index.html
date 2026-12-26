@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 2.8</title>
+  <title>DroneCheck NL 2.9</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -37,8 +37,8 @@
     .drone-tile.green { background: #eef9f2; border-color: #b7e4c7; border-top-color: #198a44; }
     .drone-tile.orange { background: #fff6e6; border-color: #f4d399; border-top-color: #c58b28; }
     .drone-tile.red { background: #ffefef; border-color: #f2bcbc; border-top-color: #c62828; }
-    .drone-photo-wrap { width: 100%; height: 118px; border-radius: 10px; background: #ffffff; border: 1px solid #e3ebf2; display: flex; align-items: center; justify-content: center; padding: 8px; overflow: hidden; }
-    .drone-photo { width: 96px; height: 96px; object-fit: contain; display: block; }
+    .drone-photo-wrap { width: 100%; height: 152px; border-radius: 10px; background: #ffffff; border: 1px solid #e3ebf2; display: flex; align-items: center; justify-content: center; padding: 6px; overflow: hidden; }
+    .drone-photo { width: 142px; height: 142px; object-fit: contain; display: block; transform: scale(1.12); }
     .drone-name { font-weight: 700; font-size: 15px; line-height: 1.25; }
     .drone-class { display: inline-block; margin-top: 3px; font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: #dce8f5; color: #18344c; }
     .tile-status { font-weight: 700; font-size: 13px; margin-top: 2px; }
@@ -69,14 +69,14 @@
     .modal-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
     .modal-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f4f8fc; padding: 10px 12px; border-radius: 10px; }
     .modal-item-info { display: flex; align-items: center; gap: 10px; }
-    .modal-item-info img { width: 46px; height: 46px; object-fit: contain; background: #fff; border-radius: 8px; padding: 4px; border: 1px solid #dce6f0; }
+    .modal-item-info img { width: 64px; height: 64px; object-fit: contain; background: #fff; border-radius: 8px; padding: 4px; border: 1px solid #dce6f0; transform: scale(1.12); }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
     .pdf-frame { width: 100%; height: 70vh; border: 1px solid #bdcad8; border-radius: 10px; }
   </style>
 </head>
 <body>
   <header>
-    <h1>🚁 DroneCheck NL 2.8</h1>
+    <h1>🚁 DroneCheck NL 2.9</h1>
     <p>In één oogopslag: vliegen of niet?</p>
   </header>
 
@@ -274,7 +274,7 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="app.js?v=28"></script>
-  <script src="map.js?v=28"></script>
+  <script src="app.js?v=29"></script>
+  <script src="map.js?v=29"></script>
 </body>
 </html>

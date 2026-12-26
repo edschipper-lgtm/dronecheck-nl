@@ -4,36 +4,115 @@ const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[c]));
 
+function defaultIcon(name, cls) {
+  const n = String(name || '').toLowerCase();
+  if (n.includes('avata') || n.includes('fpv')) return '🏎️';
+  if (n.includes('mini') || n.includes('neo') || n.includes('flip') || cls === 'C0') return '🛸';
+  return '🚁';
+}
+
 let drones;
 try { drones = JSON.parse(localStorage.getItem('dronecheck_drones') || 'null'); } catch {}
 if (!Array.isArray(drones)) {
   drones = [
-    { name: 'DJI Mavic 4 Pro', cls: 'C2' },
-    { name: 'DJI Avata 360', cls: 'C1' },
-    { name: 'DJI Mini 5 Pro', cls: 'C0' },
-    { name: 'DJI Neo 2', cls: 'C0' },
-    { name: 'DJI Neo', cls: 'C0' }
+    { name: 'DJI Mavic 4 Pro', cls: 'C2', icon: '🚁' },
+    { name: 'DJI Avata 360', cls: 'C1', icon: '🏎️' },
+    { name: 'DJI Mini 5 Pro', cls: 'C0', icon: '🛸' },
+    { name: 'DJI Neo 2', cls: 'C0', icon: '🛸' },
+    { name: 'DJI Neo', cls: 'C0', icon: '🛸' }
   ];
 }
 
 function save() { localStorage.setItem('dronecheck_drones', JSON.stringify(drones)); }
 
-function render() {
-  $('manage').innerHTML = drones.map((d, i) =>
-    `<p>${escapeHtml(d.name)} · ${escapeHtml(d.cls || 'Onbekend')} <button data-remove="${i}">Verwijderen</button></p>`
-  ).join('');
-  document.querySelectorAll('[data-remove]').forEach(b => {
-    b.onclick = () => { drones.splice(+b.dataset.remove, 1); save(); render(); reset(); };
+function renderManageList() {
+  const list = $('manageList');
+  if (!list) return;
+  list.innerHTML = drones.map((d, i) => {
+    const ic = d.icon || defaultIcon(d.name, d.cls);
+    return `<div class="modal-item">
+      <div class="modal-item-info">
+        <span style="font-size:22px">${escapeHtml(ic)}</span>
+        <div>
+          <b>${escapeHtml(d.name)}</b><br>
+          <small>Klasse ${escapeHtml(d.cls || 'Onbekend')}</small>
+        </div>
+      </div>
+      <button class="danger" type="button" data-remove="${i}">Verwijderen</button>
+    </div>`;
+  }).join('') || '<p class="muted">Geen drones in je lijst.</p>';
+
+  list.querySelectorAll('[data-remove]').forEach(b => {
+    b.onclick = () => {
+      drones.splice(+b.dataset.remove, 1);
+      save();
+      renderManageList();
+      renderDroneTiles();
+      reset();
+    };
   });
+}
+
+function renderDroneTiles(evaluation = null) {
+  const res = $('results');
+  if (!res) return;
+  if (!drones.length) {
+    res.innerHTML = '<p class="muted">Voeg eerst een drone toe via "Drones beheren".</p>';
+    return;
+  }
+  res.innerHTML = drones.map(d => {
+    const ic = d.icon || defaultIcon(d.name, d.cls);
+    const state = evaluation ? evaluation.state : '';
+    const dot = evaluation ? evaluation.icon : '⏳';
+    const labelText = evaluation ? evaluation.labelText : 'NOG NIET GECONTROLEERD';
+    const reason = evaluation ? evaluation.reason : 'Klik op "Controleer mijn drones" voor een check.';
+    return `<article class="drone-tile ${state}">
+      <div class="tile-header">
+        <div class="drone-icon">${escapeHtml(ic)}</div>
+        <div class="drone-meta">
+          <div class="drone-name">${escapeHtml(d.name)}</div>
+          <span class="drone-class">${escapeHtml(d.cls || 'Onbekend')}</span>
+        </div>
+      </div>
+      <div class="tile-status">${dot} ${escapeHtml(labelText)}</div>
+      <p class="tile-reason">${escapeHtml(reason)}</p>
+    </article>`;
+  }).join('');
 }
 
 function reset() {
   $('status').textContent = 'Gegevens gewijzigd. Controleer opnieuw.';
-  $('results').innerHTML = '';
+  renderDroneTiles(null);
   $('details').textContent = 'Voer de controle opnieuw uit.';
 }
 
-['lat', 'lon', 'when', 'height'].forEach(id => $(id).addEventListener('change', reset));
+let addrTimer = null;
+async function updateAddress() {
+  const lat = +$('lat').value;
+  const lon = +$('lon').value;
+  const el = $('addressText');
+  if (!el) return;
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+    el.textContent = 'Ongeldige coördinaten';
+    return;
+  }
+  el.textContent = 'Adres wordt opgehaald…';
+  clearTimeout(addrTimer);
+  addrTimer = setTimeout(async () => {
+    try {
+      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=nl`;
+      const r = await fetch(url, { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const data = await r.json();
+      el.textContent = data.display_name || 'Adres niet gevonden voor dit punt.';
+    } catch {
+      el.textContent = 'Adres kon niet worden opgehaald.';
+    }
+  }, 300);
+}
+
+['lat', 'lon'].forEach(id => $(id).addEventListener('change', () => { reset(); updateAddress(); }));
+['when', 'height'].forEach(id => $(id).addEventListener('change', reset));
 $('when').value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 $('gps').onclick = () => navigator.geolocation?.getCurrentPosition(p => {
@@ -41,34 +120,46 @@ $('gps').onclick = () => navigator.geolocation?.getCurrentPosition(p => {
   $('lon').value = p.coords.longitude.toFixed(6);
   $('lat').dispatchEvent(new Event('change'));
   reset();
+  updateAddress();
 }, () => alert('GPS-locatie niet beschikbaar. Kies handmatig een locatie.'), { enableHighAccuracy: true });
+
+// Pop-up beheer
+const modal = $('manageModal');
+$('openManageModal').onclick = () => { renderManageList(); modal.hidden = false; };
+$('closeManageModal').onclick = () => { modal.hidden = true; };
+modal.addEventListener('click', e => { if (e.target === modal) modal.hidden = true; });
 
 $('add').onclick = () => {
   const n = $('name').value.trim();
   if (!n) return;
-  drones.push({ name: n, cls: $('class').value });
+  drones.push({ name: n, cls: $('class').value, icon: $('iconSelect').value });
   $('name').value = '';
   save();
-  render();
+  renderManageList();
+  renderDroneTiles();
   reset();
 };
 
-const showAeret = $('showAeret');
-const hideAeret = $('hideAeret');
-const aeretPanel = $('aeretPanel');
-const aeretFrame = $('aeretFrame');
-if (showAeret && aeretPanel && aeretFrame) {
-  showAeret.onclick = () => {
-    if (!aeretFrame.src) aeretFrame.src = 'https://aeret.kaartviewer.nl/?@dpf_basic';
-    aeretPanel.hidden = false;
-  };
+// Aeret & GoDrone panelen
+function bindMapPanel(showId, hideId, panelId, frameId, url) {
+  const showBtn = $(showId), hideBtn = $(hideId), panel = $(panelId), frame = $(frameId);
+  if (showBtn && panel && frame) {
+    showBtn.onclick = () => {
+      if (!frame.src) frame.src = url;
+      panel.hidden = false;
+    };
+  }
+  if (hideBtn && panel) {
+    hideBtn.onclick = () => { panel.hidden = true; };
+  }
 }
-if (hideAeret && aeretPanel) {
-  hideAeret.onclick = () => { aeretPanel.hidden = true; };
-}
+bindMapPanel('showAeret', 'hideAeret', 'aeretPanel', 'aeretFrame', 'https://aeret.kaartviewer.nl/?@dpf_basic');
+bindMapPanel('showGodrone', 'hideGodrone', 'godronePanel', 'godroneFrame', 'https://map.godrone.nl/');
 
-render();
+renderDroneTiles();
+updateAddress();
 
+// Luchtruimcheck
 const service = 'https://services-eu1.arcgis.com/OtUwzhpKSdeXgRIB/ArcGIS/rest/services/Airspaces_data/FeatureServer';
 const layers = [
   [7, 'Vliegveldverkeersgebied'],
@@ -146,7 +237,6 @@ $('check').onclick = async () => {
   }
   $('check').disabled = true;
   $('status').textContent = 'Officiële kaartgegevens worden opgehaald…';
-  $('results').innerHTML = '';
 
   try {
     const sets = await Promise.allSettled(layers.map(([id, label]) => fetchLayer(id, label, lat, lon)));
@@ -167,31 +257,46 @@ $('check').onclick = async () => {
     const unknown = evaluated.filter(x => x.assessment.status === 'unknown');
     const higher = evaluated.filter(x => x.assessment.status === 'higher');
 
-    let state = 'green';
-    let icon = '🟢';
-    let labelText = 'GEEN BEKENDE OVERLAP (CONTROLEER NOTAMs)';
-    let reason = 'Geen directe hoogte-overlap gevonden in de opgehaalde LVNL-lagen.';
+    const onlySchipholCtr = relevant.length > 0 && relevant.every(x =>
+      String(x.p.Name || x.p.Designator || x.label).toUpperCase().includes('SCHIPHOL') ||
+      String(x.p.Name || x.p.Designator || x.label).toUpperCase().includes('EHAM')
+    );
+
+    let evaluation = {
+      state: 'green',
+      icon: '🟢',
+      labelText: 'GEEN BEKENDE OVERLAP',
+      reason: 'Geen directe hoogte-overlap in de opgehaalde LVNL-lagen. Check altijd NOTAMs.'
+    };
 
     if (failed > 0 || unknown.length > 0) {
-      state = 'orange';
-      icon = '🟠';
-      labelText = 'ONVOLLEDIGE CONTROLE';
-      reason = failed > 0
-        ? `${failed} LVNL-laag/lagen konden niet worden opgehaald.`
-        : `${unknown.length} gebied(en) konden niet op hoogte worden beoordeeld.`;
+      evaluation = {
+        state: 'orange',
+        icon: '🟠',
+        labelText: 'ONVOLLEDIGE CONTROLE',
+        reason: failed > 0
+          ? `${failed} LVNL-laag/lagen konden niet worden opgehaald.`
+          : `${unknown.length} gebied(en) konden niet op hoogte worden beoordeeld.`
+      };
+    } else if (onlySchipholCtr) {
+      evaluation = {
+        state: 'orange',
+        icon: '🟠',
+        labelText: 'SCHIPHOL CTR: CHECK ZONE 3',
+        reason: 'Sinds 26 nov 2026 mag je in Zone 3 (ca. >5 km van Schiphol) vliegen in de Open categorie. Controleer GoDrone voor de exacte zonegrens.'
+      };
     } else if (relevant.length > 0) {
-      state = 'red';
-      icon = '🔴';
-      labelText = 'MOGELIJK NIET TOEGESTAAN';
-      reason = `${relevant.length} luchtvaartgebied(en) kunnen jouw vlucht raken. Controleer voorwaarden/toestemming.`;
+      evaluation = {
+        state: 'red',
+        icon: '🔴',
+        labelText: 'MOGELIJK NIET TOEGESTAAN',
+        reason: `${relevant.length} luchtvaartgebied(en) kunnen jouw vlucht raken. Controleer voorwaarden/toestemming.`
+      };
     }
 
-    if (higher.length) reason += ` ${higher.length} hogere laag/lagen lijken boven je vlucht te liggen.`;
-    reason += ' Check altijd actuele NOTAMs in GoDrone/Aeret.';
+    if (higher.length) evaluation.reason += ` ${higher.length} hogere laag/lagen liggen boven je vlucht.`;
 
-    $('results').innerHTML = drones.map(d =>
-      `<div class="row ${state}"><span class="dot">${icon}</span> <b>${escapeHtml(d.name)} (${escapeHtml(d.cls || 'Onbekend')})</b><br><strong>${labelText}</strong><p>${escapeHtml(reason)}</p></div>`
-    ).join('') || '<p>Voeg eerst een drone toe.</p>';
+    renderDroneTiles(evaluation);
 
     $('details').innerHTML =
       `<p><b>LVNL: ${found.length} lagen op dit punt.</b></p>` +
@@ -200,12 +305,12 @@ $('check').onclick = async () => {
         `<p><b>${escapeHtml(x.p.Name || x.p.Designator || x.label)}</b><br>${escapeHtml(x.label)}<br>Onder: ${escapeHtml(limit(x.p, 'Lower'))} · Boven: ${escapeHtml(limit(x.p, 'Upper'))}<br><strong>${escapeHtml(x.assessment.text)}</strong></p>`
       ).join('');
 
-    $('status').textContent = state === 'green'
+    $('status').textContent = evaluation.state === 'green'
       ? 'Controle afgerond: geen bekende luchtruimoverlap in opgehaalde lagen.'
-      : 'Controle afgerond met waarschuwingen of ontbrekende data.';
+      : 'Controle afgerond met waarschuwingen of controlepunten.';
   } catch (e) {
     $('status').textContent = 'Controle mislukt: ' + e.message;
-    $('results').innerHTML = '<div class="row orange">🟠 Geen betrouwbaar resultaat.</div>';
+    renderDroneTiles({ state: 'orange', icon: '🟠', labelText: 'FOUT BIJ OPHALEN', reason: 'Geen betrouwbaar resultaat.' });
   } finally {
     $('check').disabled = false;
   }

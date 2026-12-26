@@ -3,13 +3,13 @@
   const $ = id => document.getElementById(id);
   if (!window.L) return;
   const coords = () => [Number($('lat').value), Number($('lon').value)];
-  const map = L.map('map').setView(coords(), 11);
+  const map = L.map('map').setView(coords(), 12);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; OpenStreetMap contributors'
   }).addTo(map);
   const pin = L.marker(coords(), { draggable: true }).addTo(map).bindPopup('Gekozen vliegplek');
-  const circle = L.circle(coords(), { radius: 5000, color: '#1876dc', weight: 2, fillOpacity: 0.10 }).addTo(map);
+  const circle = L.circle(coords(), { radius: Number($('radius').value) || 1000, color: '#1876dc', weight: 2, fillOpacity: 0.10 }).addTo(map);
   let gpsPin = null;
 
   function updateMap(fit = false) {
@@ -33,7 +33,6 @@
   $('radius').onchange = () => {
     updateMap(true);
     $('status').textContent = 'Zoekstraal aangepast. Controleer opnieuw.';
-    $('results').innerHTML = '';
   };
   $('fit').onclick = () => updateMap(true);
   $('gps').addEventListener('click', () => {

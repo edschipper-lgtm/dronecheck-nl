@@ -5,79 +5,136 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 2.4</title>
+  <title>DroneCheck NL 2.5</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
-    body{margin:0;background:#eef4f8;color:#18344c;font:17px system-ui}
-    header{background:#1267bd;color:white;padding:20px;text-align:center}
-    main{max-width:760px;margin:auto;padding:12px}
-    .card{background:white;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 2px 8px #d7e0e8}
-    label{display:inline-block;margin:8px}
-    input,select{font:inherit;padding:8px;border:1px solid #bdcad8;border-radius:8px;max-width:95%}
-    button,.btn{font:inherit;border:0;background:#1267bd;color:white;border-radius:9px;padding:13px;cursor:pointer;margin:4px;display:inline-block;text-decoration:none}
-    .mainbtn{display:block;width:100%;font-weight:700;font-size:20px}
-    .row{border-radius:12px;padding:15px;margin:10px 0;background:#fff1d9;border-left:8px solid #c58b28}
-    .red{background:#ffe8e7;border-color:#c22}
-    .green{background:#e2f6e9;border-color:#198a44}
-    .orange{background:#fff1d9;border-color:#c58b28}
-    .dot{font-size:28px}
-    small,.muted{color:#587087}
-    details{margin-top:12px}
-    summary{cursor:pointer;font-weight:700}
-    #status{font-weight:700}
-    a{color:#1267bd}
-    h1{margin:0}
-    #aeretFrame{width:100%;height:580px;border:1px solid #bdcad8;border-radius:10px}
-    #map{height:390px;border-radius:14px;margin:12px 0}
-    .hint{background:#eaf3ff;padding:10px;border-radius:9px}
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #eef4f8; color: #18344c; font: 16px/1.45 system-ui, -apple-system, sans-serif; }
+    header { background: linear-gradient(135deg, #1267bd, #0d4f94); color: white; padding: 20px 16px; text-align: center; }
+    header h1 { margin: 0; font-size: 26px; }
+    header p { margin: 6px 0 0; opacity: 0.92; }
+    main { max-width: 780px; margin: auto; padding: 12px; }
+    .card { background: white; border-radius: 16px; padding: 18px; margin: 14px 0; box-shadow: 0 2px 10px rgba(24,52,76,0.08); }
+    h2 { margin: 0 0 12px; font-size: 20px; }
+    .grid-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 10px 0; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; color: #365067; }
+    input, select { font: inherit; padding: 9px 10px; border: 1px solid #bdcad8; border-radius: 9px; width: 100%; background: #fff; color: #18344c; }
+    .address-box { background: #f2f7fc; border: 1px solid #d4e3f2; border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 14px; color: #18344c; }
+    .address-box strong { color: #1267bd; }
+    button, .btn { font: inherit; border: 0; background: #1267bd; color: white; border-radius: 9px; padding: 11px 14px; cursor: pointer; margin: 4px 4px 4px 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; font-weight: 600; }
+    button:hover, .btn:hover { background: #0f58a3; }
+    button.secondary { background: #e8f0f8; color: #18344c; }
+    button.secondary:hover { background: #d6e4f2; }
+    button.danger { background: #c62828; color: white; }
+    button.danger:hover { background: #a71e1e; }
+    .mainbtn { display: flex; width: 100%; font-weight: 700; font-size: 18px; padding: 14px; margin-top: 10px; }
+    .tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-top: 12px; }
+    .drone-tile { border-radius: 14px; padding: 14px; background: #f8fafc; border: 2px solid #d7e0e8; border-top: 6px solid #c58b28; display: flex; flex-direction: column; gap: 6px; }
+    .drone-tile.green { background: #eef9f2; border-color: #b7e4c7; border-top-color: #198a44; }
+    .drone-tile.orange { background: #fff6e6; border-color: #f4d399; border-top-color: #c58b28; }
+    .drone-tile.red { background: #ffefef; border-color: #f2bcbc; border-top-color: #c62828; }
+    .tile-header { display: flex; align-items: center; gap: 10px; }
+    .drone-icon { width: 46px; height: 46px; border-radius: 12px; background: #eaf3ff; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+    .drone-meta { min-width: 0; }
+    .drone-name { font-weight: 700; font-size: 15px; line-height: 1.25; }
+    .drone-class { display: inline-block; margin-top: 3px; font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: #dce8f5; color: #18344c; }
+    .tile-status { font-weight: 700; font-size: 13px; margin-top: 4px; }
+    .tile-reason { font-size: 13px; color: #40586d; margin: 0; }
+    small, .muted { color: #587087; font-size: 13px; }
+    details { margin-top: 8px; }
+    summary { cursor: pointer; font-weight: 700; }
+    #status { font-weight: 700; margin: 10px 0 0; }
+    a { color: #1267bd; }
+    .map-frame { width: 100%; height: 520px; border: 1px solid #bdcad8; border-radius: 10px; margin-top: 10px; }
+    #map { height: 380px; border-radius: 14px; margin: 12px 0; }
+    .hint { background: #eaf3ff; padding: 10px 12px; border-radius: 10px; font-size: 14px; margin-top: 8px; }
+    .radius-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .radius-row label { flex-direction: row; align-items: center; gap: 8px; }
+    .radius-row select { width: auto; }
+    /* Modal pop-up */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 35, 55, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 9999; }
+    .modal-backdrop[hidden] { display: none; }
+    .modal { background: white; border-radius: 16px; max-width: 460px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 20px; box-shadow: 0 12px 32px rgba(0,0,0,0.22); }
+    .modal h3 { margin: 0 0 12px; font-size: 19px; }
+    .modal-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .modal-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #f4f8fc; padding: 10px 12px; border-radius: 10px; }
+    .modal-item-info { display: flex; align-items: center; gap: 8px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
   </style>
 </head>
 <body>
   <header>
-    <h1>🚁 DroneCheck NL 2.4</h1>
+    <h1>🚁 DroneCheck NL 2.5</h1>
     <p>In één oogopslag: vliegen of niet?</p>
   </header>
+
   <main>
     <section class="card">
       <h2>📍 Mijn vlucht</h2>
-      <button id="gps">Gebruik mijn GPS</button><br>
-      <label>Breedtegraad <input id="lat" type="number" step="any" value="52.211516"></label>
-      <label>Lengtegraad <input id="lon" type="number" step="any" value="6.005025"></label><br>
-      <label>Datum en tijd <input id="when" type="datetime-local"></label>
-      <label>Maximale hoogte boven grond (m) <input id="height" type="number" min="1" max="120" value="50"></label>
+      <button id="gps">📍 Gebruik mijn GPS</button>
+
+      <div class="grid-fields">
+        <label>Breedtegraad <input id="lat" type="number" step="any" value="52.396732"></label>
+        <label>Lengtegraad <input id="lon" type="number" step="any" value="4.905624"></label>
+      </div>
+
+      <div class="address-box" id="addressBox">
+        <strong>Adres:</strong> <span id="addressText">Adres wordt opgehaald…</span>
+      </div>
+
+      <div class="grid-fields">
+        <label>Datum en tijd <input id="when" type="datetime-local"></label>
+        <label>Maximale hoogte boven grond (m) <input id="height" type="number" min="1" max="120" value="30"></label>
+      </div>
+
       <div class="hint">🗺️ Tik op de kaart om je geplande vliegplek te kiezen. De blauwe cirkel toont de ingestelde zoekstraal.</div>
       <div id="map" aria-label="Interactieve kaart met gekozen vlieglocatie"></div>
-      <label>Zoekstraal
-        <select id="radius">
-          <option value="1000">1 km</option>
-          <option value="3000">3 km</option>
-          <option value="5000" selected>5 km</option>
-          <option value="10000">10 km</option>
-        </select>
-      </label>
-      <button id="fit">Toon hele cirkel</button>
-      <p class="muted">De beoordeling geldt voor dit GPS-punt. Een route of cirkel van 5 km wordt niet automatisch vrijgegeven.</p>
+
+      <div class="radius-row">
+        <label>Zoekstraal
+          <select id="radius">
+            <option value="1000" selected>1 km</option>
+            <option value="3000">3 km</option>
+            <option value="5000">5 km</option>
+            <option value="10000">10 km</option>
+          </select>
+        </label>
+        <button id="fit" class="secondary">Toon hele cirkel</button>
+      </div>
+
+      <p class="muted">De beoordeling geldt voor dit GPS-punt. Een route of cirkel wordt niet automatisch vrijgegeven.</p>
       <button id="check" class="mainbtn">🔎 Controleer mijn drones</button>
       <p id="status">Nog niet gecontroleerd.</p>
+    </section>
+
+    <section class="card">
+      <h2>🚦 Mijn drones</h2>
+      <div id="results" class="tile-grid"></div>
+      <p class="muted">🟢 Geen bekende overlap (check NOTAMs / CTR Zone 3) · 🔴 Bevestigd/mogelijk niet toegestaan · 🟠 Onvolledige controle.</p>
     </section>
 
     <section class="card">
       <h2>🗺️ Aeret Drone PreFlight binnen de app</h2>
       <p>Bekijk de officiële Aeret-kaart hieronder. Klik in Aeret op de gewenste locatie om de gebieden en voorwaarden te bekijken.</p>
       <button id="showAeret">Toon Aeret-kaart</button>
-      <a class="btn" href="https://aeret.kaartviewer.nl/?@dpf_basic" target="_blank" rel="noopener">Open Aeret apart ↗</a>
+      <a class="btn secondary" href="https://aeret.kaartviewer.nl/?@dpf_basic" target="_blank" rel="noopener">Open Aeret apart ↗</a>
       <div id="aeretPanel" hidden>
-        <p class="muted">De gekozen GPS-positie in DroneCheck NL wordt niet automatisch als marker in Aeret geplaatst. Selecteer de locatie ook op de Aeret-kaart. Als de website insluiten blokkeert, gebruik 'Open Aeret apart'.</p>
-        <iframe id="aeretFrame" title="Aeret Drone PreFlight-kaart" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-        <button id="hideAeret">Sluit Aeret-kaart</button>
+        <p class="muted">De gekozen GPS-positie in DroneCheck NL wordt niet automatisch als marker in Aeret geplaatst. Als insluiten wordt geblokkeerd, gebruik 'Open Aeret apart'.</p>
+        <iframe id="aeretFrame" class="map-frame" title="Aeret Drone PreFlight-kaart" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <button id="hideAeret" class="secondary">Sluit Aeret-kaart</button>
       </div>
-      <p class="muted">De app leest de inhoud van de externe Aeret-kaart niet automatisch uit. De eindstatus blijft onafhankelijk van dit kaartvenster.</p>
     </section>
 
     <section class="card">
-      <h2>🚦 Mijn drones</h2>
-      <div id="results"></div>
-      <p class="muted">🟢 Alleen bij geen bekende overlap (check NOTAMs) · 🔴 Bevestigd/mogelijk niet toegestaan · 🟠 Onvolledige controle.</p>
+      <h2>🛫 GoDrone binnen de app</h2>
+      <p>Bekijk de officiële GoDrone-kaart van LVNL (inclusief de nieuwe CTR-zonering per 26 november 2026 zoals Zone 3 in Amsterdam).</p>
+      <button id="showGodrone">Toon GoDrone-kaart</button>
+      <a class="btn secondary" href="https://map.godrone.nl/" target="_blank" rel="noopener">Open GoDrone apart ↗</a>
+      <div id="godronePanel" hidden>
+        <p class="muted">GoDrone kan door beveiligingsinstellingen het insluiten in een iframe blokkeren. Gebruik in dat geval 'Open GoDrone apart'.</p>
+        <iframe id="godroneFrame" class="map-frame" title="GoDrone-kaart" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <button id="hideGodrone" class="secondary">Sluit GoDrone-kaart</button>
+      </div>
     </section>
 
     <section class="card">
@@ -85,7 +142,7 @@
         <summary>📋 Meer informatie en officiële controles</summary>
         <div id="details">Voer eerst de controle uit.</div>
         <p>
-          <a href="https://www.godrone.nl/" target="_blank" rel="noopener">GoDrone</a> ·
+          <a href="https://map.godrone.nl/" target="_blank" rel="noopener">GoDrone</a> ·
           <a href="https://aeret.kaartviewer.nl/?@dpf_basic" target="_blank" rel="noopener">Aeret</a> ·
           <a href="https://eaip.lvnl.nl/" target="_blank" rel="noopener">LVNL-luchtvaartpublicaties</a>
         </p>
@@ -95,25 +152,47 @@
 
     <section class="card">
       <h2>🚁 Drones beheren</h2>
-      <div id="manage"></div>
-      <label>Naam <input id="name" placeholder="Dronemodel"></label>
-      <label>Klasse
-        <select id="class">
-          <option>C0</option>
-          <option>C1</option>
-          <option>C2</option>
-          <option>C3</option>
-          <option>C4</option>
-          <option>Onbekend</option>
-        </select>
-      </label>
-      <button id="add">Toevoegen</button>
-      <p class="muted">Controleer altijd het C-label op je eigen drone.</p>
+      <button id="openManageModal" class="secondary">➕ / 🗑️ Toevoegen / verwijderen</button>
+      <p class="muted">Beheer je drones (model, C-klasse en icoon) in het pop-upvenster.</p>
     </section>
   </main>
 
+  <div id="manageModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="manageTitle">
+    <div class="modal">
+      <h3 id="manageTitle">🚁 Drones toevoegen of verwijderen</h3>
+      <div id="manageList" class="modal-list"></div>
+      <hr style="border:0;border-top:1px solid #d7e0e8;margin:14px 0">
+      <h4 style="margin:0 0 8px">Nieuwe drone toevoegen</h4>
+      <div class="grid-fields">
+        <label>Naam <input id="name" placeholder="Bijv. DJI Mini 4 Pro"></label>
+        <label>Klasse
+          <select id="class">
+            <option>C0</option>
+            <option>C1</option>
+            <option>C2</option>
+            <option>C3</option>
+            <option>C4</option>
+            <option>Onbekend</option>
+          </select>
+        </label>
+        <label>Icoon
+          <select id="iconSelect">
+            <option value="🛸">🛸 Compact / Mini</option>
+            <option value="🚁">🚁 Standaard / Pro</option>
+            <option value="🏎️">🏎️ FPV / Avata</option>
+            <option value="📷">📷 Camera-drone</option>
+          </select>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button id="add" type="button">Toevoegen</button>
+        <button id="closeManageModal" type="button" class="secondary">Sluiten</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="app.js?v=24"></script>
-  <script src="map.js?v=24"></script>
+  <script src="app.js?v=25"></script>
+  <script src="map.js?v=25"></script>
 </body>
 </html>

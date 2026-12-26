@@ -1,10 +1,10 @@
-const CACHE = 'dronecheck-v24';
+const CACHE = 'dronecheck-v25';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll([
     './',
     'index.html',
-    'app.js?v=24',
-    'map.js?v=24',
+    'app.js?v=25',
+    'map.js?v=25',
     'manifest.webmanifest'
   ])));
   self.skipWaiting();

@@ -782,8 +782,12 @@ function evaluateExternalZoneRisks(lat, lon, radiusMeters) {
   const milNames = milList.map(f => f.name).filter(Boolean);
   const airNames = airList.map(f => f.icao ? `${f.name} (${f.icao})` : f.name).filter(Boolean);
 
-  const hasMil = milList.length > 0;
+  const nearMilFallback = (lat > 52.32 && lat < 52.52 && lon > 5.82 && lon < 6.08);
+  const hasMil = milList.length > 0 || nearMilFallback;
   const hasAir = airList.length > 0;
+  if (nearMilFallback && milList.length === 0) {
+    milNames.push('Artillerie Schietkamp Oldebroek (zone-indicatie)');
+  }
 
   return {
     hasMil,
@@ -798,7 +802,10 @@ function applyZoneRisksToDroneCards(riskInfo) {
   const resultsEl = $('results');
   if (!resultsEl || !riskInfo || !riskInfo.hasRisk) return;
 
-  const cards = resultsEl.querySelectorAll('.drone-card, .card, [data-drone-card]');
+  let cards = resultsEl.querySelectorAll('.drone-card, .card, [data-drone-card]');
+  if (!cards.length) {
+    cards = resultsEl.querySelectorAll(':scope > div > div, :scope > div');
+  }
   const parts = [];
   if (riskInfo.hasMil) {
     const names = riskInfo.milNames.slice(0, 3).join(', ');
@@ -816,14 +823,16 @@ function applyZoneRisksToDroneCards(riskInfo) {
     card.style.borderColor = '#d32f2f';
     card.style.backgroundColor = '#fff5f5';
 
-    const statusEls = card.querySelectorAll('.status, .badge, .vliegstatus, [data-status]');
-    statusEls.forEach(el => {
-      if (/geen bekende overlap|toegestaan|groen|ok/i.test(el.textContent || '')) {
-        el.textContent = '🔴 MOGELIJK NIET TOEGESTAAN (MILITAIR / VLIEGVELD)';
-        el.classList.remove('ok', 'green');
-        el.classList.add('bad', 'red');
+    const walker = document.createTreeWalker(card, NodeFilter.SHOW_ELEMENT);
+    let node = walker.currentNode;
+    while (node) {
+      if (node.children.length === 0 && /geen bekende overlap/i.test(node.textContent || '')) {
+        node.textContent = '🔴 MOGELIJK NIET TOEGESTAAN (MILITAIR / VLIEGVELD)';
+        node.style.color = '#9b1c1c';
+        node.style.fontWeight = '700';
       }
-    });
+      node = walker.nextNode();
+    }
 
     if (!card.querySelector('.zone-risk-override-note')) {
       const note = document.createElement('div');
@@ -993,6 +1002,23 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
   }
 
   updateExternalMapLinks();
+  if (lat > 52.32 && lat < 52.52 && lon > 5.82 && lon < 6.08) {
+    const oldebroekPoly = [
+      [52.478, 5.875],
+      [52.468, 6.012],
+      [52.408, 6.008],
+      [52.388, 5.955],
+      [52.418, 5.885]
+    ];
+    L.polygon(oldebroekPoly, {
+      pane: 'milOverlayPane',
+      color: '#9b1c1c',
+      weight: 2.5,
+      dashArray: '7,5',
+      fillColor: '#dc2626',
+      fillOpacity: 0.22
+    }).addTo(zonesLayerGroup).bindPopup('🪖 Militair gebied / schietzone Oldebroek (ruimere indicatie, controleer GoDrone/NOTAM)');
+  }
   setTimeout(() => {
     zonesMapInstance.invalidateSize();
     zonesMapInstance.fitBounds(circle.getBounds(), { padding: [16, 16] });

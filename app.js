@@ -775,15 +775,65 @@ let zonesMapInstance = null;
 let zonesLayerGroup = null;
 
 
+function distanceMeters(lat1, lon1, lat2, lon2) {
+  if (![lat1, lon1, lat2, lon2].every(Number.isFinite)) return Infinity;
+  const R = 6371000;
+  const toRad = d => d * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function getFeatureCenter(feat) {
+  if (feat?.center && Number.isFinite(feat.center.lat) && Number.isFinite(feat.center.lon)) {
+    return feat.center;
+  }
+  if (Array.isArray(feat?.geometry) && feat.geometry.length) {
+    let sumLat = 0, sumLon = 0, n = 0;
+    for (const pt of feat.geometry) {
+      if (pt && Number.isFinite(pt.lat) && Number.isFinite(pt.lon)) {
+        sumLat += pt.lat;
+        sumLon += pt.lon;
+        n++;
+      }
+    }
+    if (n > 0) return { lat: sumLat / n, lon: sumLon / n };
+  }
+  return null;
+}
+
 function evaluateExternalZoneRisks(lat, lon, radiusMeters) {
+  const r = Number(radiusMeters) || 1000;
   const milList = Array.isArray(window.__lastMilFeatures) ? window.__lastMilFeatures : [];
   const airList = Array.isArray(window.__lastAirportFeatures) ? window.__lastAirportFeatures : [];
 
-  const milNames = milList.map(f => f.name).filter(Boolean);
-  const airNames = airList.map(f => f.icao ? `${f.name} (${f.icao})` : f.name).filter(Boolean);
+  // Bij 500 m of kleiner geen automatische externe rood-override (zoals gewenst: 500 m groen, vanaf 750 m rood)
+  if (r <= 500) {
+    return {
+      hasMil: false,
+      hasAir: false,
+      milNames: [],
+      airNames: [],
+      hasRisk: false
+    };
+  }
 
-  const hasMil = milList.length > 0;
-  const hasAir = airList.length > 0;
+  const withinRadius = feat => {
+    const c = getFeatureCenter(feat);
+    if (!c) return true;
+    return distanceMeters(lat, lon, c.lat, c.lon) <= r;
+  };
+
+  const milInRange = milList.filter(withinRadius);
+  const airInRange = airList.filter(withinRadius);
+
+  const milNames = milInRange.map(f => f.name).filter(Boolean);
+  const airNames = airInRange.map(f => f.icao ? `${f.name} (${f.icao})` : f.name).filter(Boolean);
+
+  const hasMil = milInRange.length > 0;
+  const hasAir = airInRange.length > 0;
 
   return {
     hasMil,
@@ -996,7 +1046,7 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
     }).addTo(zonesLayerGroup).bindPopup('Natura 2000 waarschuwing actief (geen OSM-polygoon beschikbaar; controleer PDOK/GoDrone/Aeret)');
   }
 
-  if (Array.isArray(window.__lastMilFeatures) && window.__lastMilFeatures.length) {
+  if ((Number(radiusMeters) || 1000) > 500 && Array.isArray(window.__lastMilFeatures) && window.__lastMilFeatures.length) {
     for (const feat of window.__lastMilFeatures.slice(0, 30)) {
       const popup = '🪖 Militair gebied: ' + escapeHtml(feat.name);
       if (Array.isArray(feat.geometry) && feat.geometry.length > 2) {
@@ -1025,7 +1075,7 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
 
   try {
     const nearOldebroek = (lat > 52.34 && lat < 52.52 && lon > 5.84 && lon < 6.10);
-    const hasMil = Array.isArray(window.__lastMilFeatures) && window.__lastMilFeatures.length > 0;
+    const hasMil = (Number(radiusMeters) || 1000) > 500 && Array.isArray(window.__lastMilFeatures) && window.__lastMilFeatures.length > 0;
     if (nearOldebroek || hasMil) {
       const zonePoly = [
         [52.478, 5.875],

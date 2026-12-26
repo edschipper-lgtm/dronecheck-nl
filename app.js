@@ -1383,11 +1383,11 @@ function isDateRestrictedTsa(item, chosenDate) {
     p.ActiveDate, p.Schedule, p.Time, item?.label
   ].filter(Boolean).join(' ').toUpperCase();
 
-  const isTsa = /\bTSA\b|TEMPORARY SEGREGATED|EHTSA/.test(txt);
+  const isTsa = /\bTSA\b|TEMPORARY SEGREGATED|EHTSA|DAM\s*SQUARE|AMSTERDAM\s*\/\s*DAM/.test(txt);
   if (!isTsa) return { isTsa: false, activeNow: true, note: '' };
 
-  // Check explicit "04 MAY" / "4 MEI" memorial restriction (like EHTSA16A Amsterdam/Dam)
-  const mentionsMay4 = /04\s*MAY|4\s*MEI|MEMORIAL|HERDENKING/.test(txt);
+  // Check explicit "04 MAY" / "4 MEI" memorial restriction OR Amsterdam/Dam Square (EHTSA16A)
+  const mentionsMay4 = /04\s*MAY|4\s*MEI|MEMORIAL|HERDENKING|DAM\s*SQUARE|AMSTERDAM\s*\/\s*DAM|EHTSA16A/.test(txt);
   if (mentionsMay4 && chosenDate instanceof Date && !Number.isNaN(chosenDate.getTime())) {
     const isMay4 = chosenDate.getMonth() === 4 && chosenDate.getDate() === 4;
     if (!isMay4) {
@@ -1425,7 +1425,8 @@ function isCtr3Zone(item, heightMeters) {
   const txt = [
     p.Name, p.Designator, p.Type, p.AirspaceType, p.Remarks, item?.label
   ].filter(Boolean).join(' ').toUpperCase();
-  const hasCtr3 = /CTR\s*3|CTR3|ZONE\s*3/.test(txt);
+  const hasCtr3 = /CTR\s*3|CTR3|ZONE\s*3/.test(txt) ||
+    ((txt.includes('SCHIPHOL') || txt.includes('EHAM') || txt.includes('ROTTERDAM') || txt.includes('EHRD')) && txt.includes('CTR'));
   const h = Number(heightMeters);
   const within120 = !Number.isFinite(h) || h <= 0 || h <= 120;
   return hasCtr3 && within120;

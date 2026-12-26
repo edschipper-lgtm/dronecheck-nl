@@ -753,8 +753,7 @@ $('addressInput')?.addEventListener('keydown', e => {
 async function checkInfrastructure(lat, lon, radiusMeters) {
   const r = Math.min(Math.max(Number(radiusMeters) || 1000, 100), 15000);
   const query = `[out:json][timeout:12];(
-    way["highway"="motorway"](around:${r},${lat},${lon});
-    way["highway"="trunk"](around:${r},${lat},${lon});
+    way["highway"~"^(motorway|motorway_link|trunk|trunk_link)$"](around:${r},${lat},${lon});
     way["railway"="rail"](around:${r},${lat},${lon});
   );out tags geom;`;
   const resp = await fetch('https://overpass-api.de/api/interpreter', {
@@ -765,7 +764,7 @@ async function checkInfrastructure(lat, lon, radiusMeters) {
   if (!resp.ok) throw new Error('Overpass HTTP ' + resp.status);
   const data = await resp.json();
   const elements = Array.isArray(data.elements) ? data.elements : [];
-  const highways = elements.filter(e => e.tags && (e.tags.highway === 'motorway' || e.tags.highway === 'trunk'));
+  const highways = elements.filter(e => e.tags && /^(motorway|motorway_link|trunk|trunk_link)$/.test(e.tags.highway || ''));
   const railways = elements.filter(e => e.tags && e.tags.railway === 'rail');
   return { highways, railways, radius: r };
 }
@@ -837,10 +836,10 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
   }
 
   if (hasRoad) {
-    for (const way of infraResult.highways.slice(0, 60)) {
+    for (const way of infraResult.highways.slice(0, 200)) {
       if (Array.isArray(way.geometry) && way.geometry.length > 1) {
         const pts = way.geometry.map(pt => [pt.lat, pt.lon]);
-        L.polyline(pts, { color: '#e67e22', weight: 4, opacity: 0.85 })
+        L.polyline(pts, { color: '#e65100', weight: 5, opacity: 0.9 })
           .addTo(zonesLayerGroup)
           .bindPopup('Rijksweg / autosnelweg: ' + escapeHtml(way.tags?.ref || way.tags?.name || 'Weg'));
       }
@@ -848,7 +847,7 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
   }
 
   if (hasRail) {
-    for (const way of infraResult.railways.slice(0, 60)) {
+    for (const way of infraResult.railways.slice(0, 200)) {
       if (Array.isArray(way.geometry) && way.geometry.length > 1) {
         const pts = way.geometry.map(pt => [pt.lat, pt.lon]);
         L.polyline(pts, { color: '#8e24aa', weight: 4, opacity: 0.85 })

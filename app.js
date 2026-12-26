@@ -795,6 +795,13 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
   }
 
   zonesLayerGroup.clearLayers();
+  const pdokN2kWms = L.tileLayer.wms('https://service.pdok.nl/rvo/natura2000/wms/v1_0', {
+    layers: 'natura2000',
+    format: 'image/png',
+    transparent: true,
+    opacity: 0.45,
+    attribution: 'PDOK Natura 2000'
+  }).addTo(zonesLayerGroup);
   const center = [lat, lon];
   const circle = L.circle(center, {
     radius: Number(radiusMeters) || 1000,
@@ -1044,7 +1051,7 @@ function renderNatura2000(res) {
   }
   box.className = 'n2k-box warn';
   box.innerHTML = `<strong>🌿 Waarschuwing: Natura 2000 in je GPS-cirkel</strong>
-    Gevonden gebied(en): <strong>${escapeHtml(res.names.slice(0, 6).join(', '))}</strong>. Houd rekening met rustperiodes, verstoring van dieren en lokale regels.`;
+    Gevonden gebied(en): <strong>${escapeHtml(res.names.slice(0, 6).join(', '))}</strong>. Houd rekening met rustperiodes, verstoring van dieren en lokale regels. De officiële PDOK Natura 2000-kaartlaag staat ook op de resultaatkaart.`;
 }
 
 $('check').onclick = async () => {

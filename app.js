@@ -1059,10 +1059,10 @@ $('check').onclick = async () => {
     renderNotamStatus(lat, lon, $('when')?.value);
     const n2kRes = await checkNatura2000(lat, lon, radiusVal);
     renderNatura2000(n2kRes);
-    renderMilitaryNotice(lat, lon, radiusVal, relevant);
 
     const evaluated = found.map(x => ({ ...x, assessment: assess(x.p, h, elevation) }));
     const relevant = evaluated.filter(x => x.assessment.status === 'relevant');
+    renderMilitaryNotice(lat, lon, radiusVal, relevant);
     renderZonesMap(lat, lon, radiusVal, relevant, infraResult);
     const unknown = evaluated.filter(x => x.assessment.status === 'unknown');
     const higher = evaluated.filter(x => x.assessment.status === 'higher');

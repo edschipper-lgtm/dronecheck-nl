@@ -795,11 +795,17 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
   }
 
   zonesLayerGroup.clearLayers();
+  if (zonesMapInstance && !zonesMapInstance.getPane('n2kOverlayPane')) {
+    const pane = zonesMapInstance.createPane('n2kOverlayPane');
+    pane.style.zIndex = '430';
+    pane.style.pointerEvents = 'none';
+  }
   const pdokN2kWms = L.tileLayer.wms('https://service.pdok.nl/rvo/natura2000/wms/v1_0', {
     layers: 'natura2000',
     format: 'image/png',
     transparent: true,
-    opacity: 0.45,
+    opacity: 0.72,
+    pane: 'n2kOverlayPane',
     attribution: 'PDOK Natura 2000'
   }).addTo(zonesLayerGroup);
   const center = [lat, lon];
@@ -863,27 +869,41 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
     }
   }
 
+  let drewAnyN2kShape = false;
   if (Array.isArray(window.__lastN2kFeatures) && window.__lastN2kFeatures.length) {
     for (const feat of window.__lastN2kFeatures.slice(0, 40)) {
       const popup = 'Natura 2000 / natuurgebied: ' + escapeHtml(feat.name);
       if (Array.isArray(feat.geometry) && feat.geometry.length > 2) {
         const pts = feat.geometry.map(p => [p.lat, p.lon]);
         L.polygon(pts, {
-          color: '#0b3d16',
-          weight: 2,
-          fillColor: '#145a23',
-          fillOpacity: 0.55
+          color: '#072b0f',
+          weight: 2.5,
+          fillColor: '#0e4d1c',
+          fillOpacity: 0.62
         }).addTo(zonesLayerGroup).bindPopup(popup);
+        drewAnyN2kShape = true;
       } else if (feat.center && feat.center.lat && feat.center.lon) {
         L.circle([feat.center.lat, feat.center.lon], {
-          radius: 350,
-          color: '#0b3d16',
-          weight: 2,
-          fillColor: '#145a23',
-          fillOpacity: 0.5
+          radius: 420,
+          color: '#072b0f',
+          weight: 2.5,
+          fillColor: '#0e4d1c',
+          fillOpacity: 0.58
         }).addTo(zonesLayerGroup).bindPopup(popup);
+        drewAnyN2kShape = true;
       }
     }
+  }
+  const n2kBoxVisible = Boolean($('n2kBox') && !$('n2kBox').hidden && /Waarschuwing: Natura 2000/i.test($('n2kBox').textContent || ''));
+  if (n2kBoxVisible && !drewAnyN2kShape) {
+    L.circle(center, {
+      radius: Math.min(Number(radiusMeters) || 1000, 1200) * 0.65,
+      color: '#072b0f',
+      weight: 2.5,
+      dashArray: '8,5',
+      fillColor: '#0e4d1c',
+      fillOpacity: 0.35
+    }).addTo(zonesLayerGroup).bindPopup('Natura 2000 waarschuwing actief (geen OSM-polygoon beschikbaar; controleer PDOK/GoDrone/Aeret)');
   }
 
   if (Array.isArray(window.__lastMilFeatures) && window.__lastMilFeatures.length) {

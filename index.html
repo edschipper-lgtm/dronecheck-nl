@@ -5,14 +5,24 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 7.5</title>
+  <title>DroneCheck NL 7.6</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; background: #eef4f8; color: #18344c; font: 16px/1.45 system-ui, -apple-system, sans-serif; }
-    header { background: linear-gradient(135deg, #1267bd, #0d4f94); color: white; padding: 20px 16px; text-align: center; }
-    header h1 { margin: 0; font-size: 26px; }
-    header p { margin: 6px 0 0; opacity: 0.92; }
+    header { background: linear-gradient(135deg, #1267bd, #0d4f94); color: white; padding: 14px 0; }
+    .header-inner { max-width: 820px; margin: 0 auto; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .header-text { text-align: left; flex: 1 1 auto; min-width: 0; }
+    header h1 { margin: 0; font-size: 26px; line-height: 1.15; }
+    header p { margin: 5px 0 0; opacity: 0.95; font-size: 15px; }
+    header .header-powered { margin: 3px 0 0; font-size: 11px; opacity: 0.85; letter-spacing: 0.1px; }
+    .header-logo { max-height: 76px; max-width: 46%; width: auto; height: auto; object-fit: contain; flex: 0 0 auto; display: block; }
+    @media (max-width: 480px) {
+      header h1 { font-size: 21px; }
+      header p { font-size: 13px; }
+      header .header-powered { font-size: 10px; }
+      .header-logo { max-height: 62px; max-width: 44%; }
+    }
     main { max-width: 820px; margin: auto; padding: 12px; }
     .card { background: white; border-radius: 16px; padding: 18px; margin: 14px 0; box-shadow: 0 2px 10px rgba(24,52,76,0.08); }
     h2 { margin: 0 0 12px; font-size: 20px; }
@@ -169,8 +179,14 @@
 </head>
 <body>
   <header>
-    <h1>🚁 DroneCheck NL 7.5</h1>
-    <p>In één oogopslag: vliegen of niet?</p>
+    <div class="header-inner">
+      <div class="header-text">
+        <h1>🚁 DroneCheck NL 7.6</h1>
+        <p>In één oogopslag: vliegen of niet?</p>
+        <p class="header-powered">Powered by Ed Schipper fotografie &amp; Aerials</p>
+      </div>
+      <img class="header-logo" src="assets/logo.png" alt="Ed Schipper Photography &amp; Aerials">
+    </div>
   </header>
 
   <main>
@@ -303,30 +319,6 @@
       <h3>📄 Certificaten &amp; bevoegdheden (PDF)</h3>
       <p class="muted">Upload en beheer je A1/A3, A2 en overige dronecertificaten als PDF. PDF's worden lokaal in je browser opgeslagen.</p>
       <div id="certsGrid" class="cert-grid"></div>
-    </section>
-
-    <section class="card">
-      <h2>🗺️ Aeret Drone PreFlight binnen de app</h2>
-      <p>Bekijk de officiële Aeret-kaart hieronder. Klik in Aeret op de gewenste locatie om de gebieden en voorwaarden te bekijken.</p>
-      <button id="showAeret">Toon Aeret-kaart</button>
-      <a class="btn secondary" href="https://aeret.kaartviewer.nl/?@dpf_basic" target="_blank" rel="noopener">Open Aeret apart ↗</a>
-      <div id="aeretPanel" hidden>
-        <p class="muted">De gekozen GPS-positie in DroneCheck NL wordt niet automatisch als marker in Aeret geplaatst. Als insluiten wordt geblokkeerd, gebruik 'Open Aeret apart'.</p>
-        <iframe id="aeretFrame" class="map-frame" title="Aeret Drone PreFlight-kaart" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-        <button id="hideAeret" class="secondary">Sluit Aeret-kaart</button>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>🛫 GoDrone binnen de app</h2>
-      <p>Bekijk de officiële GoDrone-kaart van LVNL (inclusief de CTR-zonering zoals Zone 3 in Amsterdam).</p>
-      <button id="showGodrone">Toon GoDrone-kaart</button>
-      <a class="btn secondary" href="https://map.godrone.nl/" target="_blank" rel="noopener">Open GoDrone apart ↗</a>
-      <div id="godronePanel" hidden>
-        <p class="muted">GoDrone kan door beveiligingsinstellingen het insluiten in een iframe blokkeren. Gebruik in dat geval 'Open GoDrone apart'.</p>
-        <iframe id="godroneFrame" class="map-frame" title="GoDrone-kaart" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-        <button id="hideGodrone" class="secondary">Sluit GoDrone-kaart</button>
-      </div>
     </section>
 
     <section class="card">

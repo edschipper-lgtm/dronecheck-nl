@@ -1,4 +1,4 @@
-const CACHE = 'dronecheck-v75';
+const CACHE = 'dronecheck-v76';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll([
     './',
@@ -10,7 +10,8 @@ self.addEventListener('install', e => {
     'assets/drones/avata360.png',
     'assets/drones/mini5pro.png',
     'assets/drones/neo2.png',
-    'assets/drones/neo.png'
+    'assets/drones/neo.png',
+    'assets/logo.png'
   ])));
   self.skipWaiting();
 });

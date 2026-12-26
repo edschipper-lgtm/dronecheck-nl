@@ -904,6 +904,7 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
     }
   }
 
+  updateExternalMapLinks();
   setTimeout(() => {
     zonesMapInstance.invalidateSize();
     zonesMapInstance.fitBounds(circle.getBounds(), { padding: [16, 16] });
@@ -1157,3 +1158,28 @@ $('check').onclick = async () => {
 };
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+
+function updateExternalMapLinks() {
+  const lat = Number($('lat')?.value);
+  const lon = Number($('lon')?.value);
+  const gLink = $('godroneLink');
+  const aLink = $('aeretLink');
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+  const latStr = lat.toFixed(6);
+  const lonStr = lon.toFixed(6);
+  if (gLink) {
+    gLink.href = `https://godrone.nl/?lat=${encodeURIComponent(latStr)}&lon=${encodeURIComponent(lonStr)}`;
+    gLink.title = `Open GoDrone (GPS: ${latStr}, ${lonStr})`;
+  }
+  if (aLink) {
+    aLink.href = `https://app.aeret.io/#map=14/${encodeURIComponent(latStr)}/${encodeURIComponent(lonStr)}`;
+    aLink.title = `Open Aeret (GPS: ${latStr}, ${lonStr})`;
+  }
+}
+
+['lat', 'lon'].forEach(id => {
+  $(id)?.addEventListener('change', updateExternalMapLinks);
+  $(id)?.addEventListener('input', updateExternalMapLinks);
+});
+setTimeout(updateExternalMapLinks, 200);

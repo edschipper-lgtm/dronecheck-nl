@@ -774,6 +774,67 @@ async function checkInfrastructure(lat, lon, radiusMeters) {
 let zonesMapInstance = null;
 let zonesLayerGroup = null;
 
+
+function evaluateExternalZoneRisks(lat, lon, radiusMeters) {
+  const milList = Array.isArray(window.__lastMilFeatures) ? window.__lastMilFeatures : [];
+  const airList = Array.isArray(window.__lastAirportFeatures) ? window.__lastAirportFeatures : [];
+
+  const milNames = milList.map(f => f.name).filter(Boolean);
+  const airNames = airList.map(f => f.icao ? `${f.name} (${f.icao})` : f.name).filter(Boolean);
+
+  const hasMil = milList.length > 0;
+  const hasAir = airList.length > 0;
+
+  return {
+    hasMil,
+    hasAir,
+    milNames,
+    airNames,
+    hasRisk: hasMil || hasAir
+  };
+}
+
+function applyZoneRisksToDroneCards(riskInfo) {
+  const resultsEl = $('results');
+  if (!resultsEl || !riskInfo || !riskInfo.hasRisk) return;
+
+  const cards = resultsEl.querySelectorAll('.drone-card, .card, [data-drone-card]');
+  const parts = [];
+  if (riskInfo.hasMil) {
+    const names = riskInfo.milNames.slice(0, 3).join(', ');
+    parts.push(`Militair gebied / schietterrein gedetecteerd${names ? `: ${names}` : ''}`);
+  }
+  if (riskInfo.hasAir) {
+    const names = riskInfo.airNames.slice(0, 3).join(', ');
+    parts.push(`Vliegveld / luchtvaartterrein gedetecteerd${names ? `: ${names}` : ''}`);
+  }
+  const warningLine = `⚠️ ${parts.join(' · ')}. GoDrone/NOTAM is leidend — niet vliegen zonder check/toestemming.`;
+
+  cards.forEach(card => {
+    card.classList.remove('ok', 'green', 'warn', 'amber');
+    card.classList.add('bad', 'red', 'danger-border');
+    card.style.borderColor = '#d32f2f';
+    card.style.backgroundColor = '#fff5f5';
+
+    const statusEls = card.querySelectorAll('.status, .badge, .vliegstatus, [data-status]');
+    statusEls.forEach(el => {
+      if (/geen bekende overlap|toegestaan|groen|ok/i.test(el.textContent || '')) {
+        el.textContent = '🔴 MOGELIJK NIET TOEGESTAAN (MILITAIR / VLIEGVELD)';
+        el.classList.remove('ok', 'green');
+        el.classList.add('bad', 'red');
+      }
+    });
+
+    if (!card.querySelector('.zone-risk-override-note')) {
+      const note = document.createElement('div');
+      note.className = 'zone-risk-override-note';
+      note.style.cssText = 'margin-top:8px;padding:6px 8px;border-radius:6px;background:#fde8e8;color:#9b1c1c;font-size:12px;font-weight:600;';
+      note.textContent = warningLine;
+      card.appendChild(note);
+    }
+  });
+}
+
 function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
   const wrap = $('zonesMapWrap');
   if (!wrap || !window.L) return;
@@ -1178,9 +1239,14 @@ $('check').onclick = async () => {
     $('status').textContent = evaluation.state === 'green'
       ? 'Controle afgerond: geen bekende luchtruimoverlap in opgehaalde lagen.'
       : 'Controle afgerond met waarschuwingen of controlepunten.';
+    const extRisk = evaluateExternalZoneRisks(lat, lon, radiusVal);
+    if (extRisk.hasRisk) {
+      applyZoneRisksToDroneCards(extRisk);
+      $('status').textContent = 'Controle afgerond: militair gebied of vliegveld gedetecteerd (GoDrone/NOTAM is leidend).';
+    }
     const zCard = $('zonesMapCard');
     if (zCard) {
-      const hasRedDrone = Boolean($('results')?.querySelector('.drone-card.bad, .drone-card.red, .status.bad, .status.red')) || (relevant && relevant.length > 0);
+      const hasRedDrone = Boolean($('results')?.querySelector('.drone-card.bad, .drone-card.red, .status.bad, .status.red')) || (relevant && relevant.length > 0) || extRisk.hasRisk;
       zCard.classList.toggle('danger-border', hasRedDrone);
       zCard.hidden = false;
       setTimeout(() => {

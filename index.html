@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 5.3</title>
+  <title>DroneCheck NL 5.4</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -145,7 +145,7 @@
 </head>
 <body>
   <header>
-    <h1>🚁 DroneCheck NL 5.3</h1>
+    <h1>🚁 DroneCheck NL 5.4</h1>
     <p>In één oogopslag: vliegen of niet?</p>
   </header>
 
@@ -209,6 +209,9 @@
           <span>🟢 Natura 2000 (PDOK + OSM)</span>
           <span>🟣 Treinspoor</span>
         </div>
+      </div>
+            <div id="nlZoneAdvisory" style="margin-top:8px;padding:8px 12px;border-radius:8px;background:#fff8eb;border:1px solid #f59e0b;color:#78350f;font-size:12.5px;">
+        <strong>Advies (heel Nederland):</strong> Militaire gebieden, schietterreinen en vliegvelden/CTR's uit de kaartlagen maken de drone-status nu automatisch rood. Controleer bij twijfel altijd actuele NOTAMs via GoDrone of Aeret — die zijn leidend.
       </div>
       <div class="ext-check-row" id="externalMapLinks">
         <button id="godroneLink" type="button" class="ext-check-btn">Controleer NOTAMs en GPS op GoDrone</button>
@@ -398,8 +401,8 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="app.js?v=53"></script>
-  <script src="map.js?v=53"></script>
+  <script src="app.js?v=54"></script>
+  <script src="map.js?v=54"></script>
   <div id="extMapModal" class="ext-modal" hidden role="dialog" aria-modal="true" aria-labelledby="extMapModalTitle">
     <div class="ext-modal-card">
       <div class="ext-modal-head">

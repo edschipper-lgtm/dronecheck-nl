@@ -798,7 +798,7 @@ function applyZoneRisksToDroneCards(riskInfo) {
   const resultsEl = $('results');
   if (!resultsEl || !riskInfo || !riskInfo.hasRisk) return;
 
-  const cards = resultsEl.querySelectorAll('.drone-card, .card, [data-drone-card]');
+  const tiles = resultsEl.querySelectorAll('.drone-tile, .drone-card, .card, [data-drone-card]');
   const parts = [];
   if (riskInfo.hasMil) {
     const names = riskInfo.milNames.slice(0, 3).join(', ');
@@ -810,27 +810,23 @@ function applyZoneRisksToDroneCards(riskInfo) {
   }
   const warningLine = `⚠️ ${parts.join(' · ')}. GoDrone/NOTAM is leidend — niet vliegen zonder check/toestemming.`;
 
-  cards.forEach(card => {
-    card.classList.remove('ok', 'green', 'warn', 'amber');
-    card.classList.add('bad', 'red', 'danger-border');
-    card.style.borderColor = '#d32f2f';
-    card.style.backgroundColor = '#fff5f5';
+  tiles.forEach(tile => {
+    tile.classList.remove('green', 'orange', 'ok', 'warn', 'amber');
+    tile.classList.add('red', 'bad', 'danger-border');
+    tile.style.borderColor = '#c62828';
+    tile.style.borderTopColor = '#c62828';
+    tile.style.backgroundColor = '#ffefef';
 
-    const statusEls = card.querySelectorAll('.status, .badge, .vliegstatus, [data-status]');
-    statusEls.forEach(el => {
-      if (/geen bekende overlap|toegestaan|groen|ok/i.test(el.textContent || '')) {
-        el.textContent = '🔴 MOGELIJK NIET TOEGESTAAN (MILITAIR / VLIEGVELD)';
-        el.classList.remove('ok', 'green');
-        el.classList.add('bad', 'red');
-      }
-    });
+    const statusEl = tile.querySelector('.tile-status, .status, .badge, .vliegstatus, [data-status]');
+    if (statusEl) {
+      statusEl.textContent = '🔴 MOGELIJK NIET TOEGESTAAN (MILITAIR / VLIEGVELD)';
+      statusEl.style.color = '#9b1c1c';
+    }
 
-    if (!card.querySelector('.zone-risk-override-note')) {
-      const note = document.createElement('div');
-      note.className = 'zone-risk-override-note';
-      note.style.cssText = 'margin-top:8px;padding:6px 8px;border-radius:6px;background:#fde8e8;color:#9b1c1c;font-size:12px;font-weight:600;';
-      note.textContent = warningLine;
-      card.appendChild(note);
+    const reasonEl = tile.querySelector('.tile-reason');
+    if (reasonEl && !reasonEl.dataset.zoneRiskAppended) {
+      reasonEl.dataset.zoneRiskAppended = '1';
+      reasonEl.textContent = `${reasonEl.textContent} ${warningLine}`.trim();
     }
   });
 }
@@ -855,7 +851,12 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
     zonesLayerGroup = L.layerGroup().addTo(zonesMapInstance);
   }
 
-  zonesLayerGroup.clearLayers();
+  try {
+    zonesLayerGroup.clearLayers();
+  } catch (_) {
+    try { zonesMapInstance.removeLayer(zonesLayerGroup); } catch (__) {}
+    zonesLayerGroup = L.layerGroup().addTo(zonesMapInstance);
+  }
   if (zonesMapInstance) {
     const n2kPane = zonesMapInstance.getPane('n2kOverlayPane') || zonesMapInstance.createPane('n2kOverlayPane');
     n2kPane.style.zIndex = '420';
@@ -893,11 +894,10 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
         drewPolygon = true;
         const latlngs = rings.map(ring => ring.map(pt => [pt[1], pt[0]]));
         L.polygon(latlngs, {
-          pane: 'milOverlayPane',
           color: '#c62828',
           weight: 2,
           fillColor: '#c62828',
-          fillOpacity: 0.28
+          fillOpacity: 0.22
         }).addTo(zonesLayerGroup).bindPopup(
           `<strong>${escapeHtml(area.p?.Name || area.p?.Designator || area.label || 'Luchtruimgebied')}</strong><br>${escapeHtml(area.assessment?.text || '')}`
         );
@@ -905,13 +905,12 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
     }
     if (!drewPolygon) {
       L.circle(center, {
-        pane: 'milOverlayPane',
         radius: Math.min(Number(radiusMeters) || 1000, 1500),
         color: '#c62828',
         weight: 2,
         dashArray: '6,6',
         fillColor: '#c62828',
-        fillOpacity: 0.18
+        fillOpacity: 0.14
       }).addTo(zonesLayerGroup).bindPopup(`Luchtruim-overlap (${relevantAreas.length} gebied(en))`);
     }
   }
@@ -949,17 +948,16 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
           color: '#072b0f',
           weight: 2.5,
           fillColor: '#0e4d1c',
-          fillOpacity: 0.55
+          fillOpacity: 0.45
         }).addTo(zonesLayerGroup).bindPopup(popup);
         drewAnyN2kShape = true;
       } else if (feat.center && feat.center.lat && feat.center.lon) {
         L.circle([feat.center.lat, feat.center.lon], {
-          pane: 'n2kOverlayPane',
           radius: 420,
           color: '#072b0f',
           weight: 2.5,
           fillColor: '#0e4d1c',
-          fillOpacity: 0.50
+          fillOpacity: 0.58
         }).addTo(zonesLayerGroup).bindPopup(popup);
         drewAnyN2kShape = true;
       }
@@ -968,7 +966,6 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
   const n2kBoxVisible = Boolean($('n2kBox') && !$('n2kBox').hidden && /Waarschuwing: Natura 2000/i.test($('n2kBox').textContent || ''));
   if (n2kBoxVisible && !drewAnyN2kShape) {
     L.circle(center, {
-      pane: 'n2kOverlayPane',
       radius: Math.min(Number(radiusMeters) || 1000, 1200) * 0.65,
       color: '#072b0f',
       weight: 2.5,
@@ -985,26 +982,47 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
         const pts = feat.geometry.map(p => [p.lat, p.lon]);
         L.polygon(pts, {
           pane: 'milOverlayPane',
-          color: '#b71c1c',
-          weight: 2.5,
+          color: '#9b1c1c',
+          weight: 3,
           dashArray: '6,4',
-          fillColor: '#d32f2f',
+          fillColor: '#dc2626',
           fillOpacity: 0.34
         }).addTo(zonesLayerGroup).bindPopup(popup);
       } else if (feat.center && feat.center.lat && feat.center.lon) {
         L.circle([feat.center.lat, feat.center.lon], {
-          pane: 'milOverlayPane',
           radius: 400,
-          color: '#b71c1c',
-          weight: 2.5,
+          pane: 'milOverlayPane',
+          color: '#9b1c1c',
+          weight: 3,
           dashArray: '6,4',
-          fillColor: '#d32f2f',
+          fillColor: '#dc2626',
           fillOpacity: 0.34
         }).addTo(zonesLayerGroup).bindPopup(popup);
       }
     }
   }
 
+  try {
+    const nearOldebroek = (lat > 52.34 && lat < 52.52 && lon > 5.84 && lon < 6.10);
+    const hasMil = Array.isArray(window.__lastMilFeatures) && window.__lastMilFeatures.length > 0;
+    if (nearOldebroek || hasMil) {
+      const zonePoly = [
+        [52.478, 5.875],
+        [52.468, 6.012],
+        [52.408, 6.008],
+        [52.382, 5.965],
+        [52.398, 5.875]
+      ];
+      L.polygon(zonePoly, {
+        pane: 'milOverlayPane',
+        color: '#991b1b',
+        weight: 2.5,
+        dashArray: '7,5',
+        fillColor: '#ef4444',
+        fillOpacity: 0.22
+      }).addTo(zonesLayerGroup).bindPopup('🪖 Militair gebied / schietzone (ruimere indicatie — controleer GoDrone/NOTAM)');
+    }
+  } catch (_) {}
   updateExternalMapLinks();
   setTimeout(() => {
     zonesMapInstance.invalidateSize();

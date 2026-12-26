@@ -1192,6 +1192,18 @@ function renderNatura2000(res) {
 $('check').onclick = async () => {
   const lat = +$('lat').value, lon = +$('lon').value, h = +$('height').value;
   const heightEl = $('height');
+  const discEl = $('disclaimerAccept');
+  const discWrap = $('disclaimerCheckWrap');
+  if (discEl && !discEl.checked) {
+    if (discWrap) {
+      discWrap.classList.add('input-error');
+      discWrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    discEl.focus({ preventScroll: true });
+    $('status').textContent = 'Vink eerst aan dat je zelf alles controleert en DroneCheck NL niet aansprakelijk is.';
+    return;
+  }
+  if (discWrap) discWrap.classList.remove('input-error');
   if (!heightEl.value || !(h > 0)) {
     heightEl.classList.add('input-error');
     heightEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1487,3 +1499,30 @@ document.addEventListener('click', async (e) => {
   $(id)?.addEventListener('input', updateExternalMapLinks);
 });
 setTimeout(updateExternalMapLinks, 200);
+
+
+const disclaimerModal = $('disclaimerModal');
+$('disclaimerBtn')?.addEventListener('click', () => {
+  if (disclaimerModal) disclaimerModal.hidden = false;
+});
+$('closeDisclaimerModalBtn')?.addEventListener('click', () => {
+  if (disclaimerModal) disclaimerModal.hidden = true;
+});
+$('acceptDisclaimerModalBtn')?.addEventListener('click', () => {
+  const cb = $('disclaimerAccept');
+  const wrap = $('disclaimerCheckWrap');
+  if (cb) {
+    cb.checked = true;
+    cb.dispatchEvent(new Event('change'));
+  }
+  if (wrap) wrap.classList.remove('input-error');
+  if (disclaimerModal) disclaimerModal.hidden = true;
+});
+disclaimerModal?.addEventListener('click', e => {
+  if (e.target === disclaimerModal) disclaimerModal.hidden = true;
+});
+$('disclaimerAccept')?.addEventListener('change', () => {
+  const cb = $('disclaimerAccept');
+  const wrap = $('disclaimerCheckWrap');
+  if (cb && cb.checked && wrap) wrap.classList.remove('input-error');
+});

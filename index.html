@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 6.3</title>
+  <title>DroneCheck NL 6.4</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -145,18 +145,33 @@
         justify-content: flex-end;
       }
     }
+
+    .gps-disclaimer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 6px; }
+    .gps-disclaimer-row button { margin: 0; }
+    .disclaimer-check { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: #18344c; cursor: pointer; padding: 6px 10px; border-radius: 9px; border: 1.5px solid transparent; transition: border-color 0.15s ease, background-color 0.15s ease; }
+    .disclaimer-check input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: #1267bd; flex: 0 0 auto; cursor: pointer; }
+    .disclaimer-check.input-error { border-color: #c62828 !important; background: #fff4f4 !important; color: #9b1c1c; box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.18); }
+    .disclaimer-body p { margin: 0 0 10px; font-size: 14px; line-height: 1.5; color: #18344c; }
+    .disclaimer-body ul { margin: 6px 0 12px 20px; padding: 0; font-size: 14px; line-height: 1.5; color: #18344c; }
   </style>
 </head>
 <body>
   <header>
-    <h1>🚁 DroneCheck NL 6.3</h1>
+    <h1>🚁 DroneCheck NL 6.4</h1>
     <p>In één oogopslag: vliegen of niet?</p>
   </header>
 
   <main>
     <section class="card">
       <h2>📍 Mijn vlucht</h2>
-      <button id="gps">📍 Gebruik mijn GPS</button>
+      <div class="gps-disclaimer-row">
+        <button id="gps" type="button">📍 Gebruik mijn GPS</button>
+        <button id="disclaimerBtn" type="button" class="secondary">⚖️ Geen aansprakelijkheid</button>
+        <label id="disclaimerCheckWrap" class="disclaimer-check" for="disclaimerAccept">
+          <input id="disclaimerAccept" type="checkbox" required>
+          <span>Ik controleer zelf alles (geen aansprakelijkheid)</span>
+        </label>
+      </div>
 
       <div class="grid-fields">
         <label>Breedtegraad <input id="lat" type="number" step="any" value="52.396732"></label>
@@ -419,6 +434,29 @@
       </div>
       <div id="extMapModalNote" class="ext-modal-note"></div>
       <iframe id="extMapFrame" class="ext-modal-frame" title="Externe luchtruimkaart" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    </div>
+  </div>
+
+  <!-- Pop-up: Disclaimer en aansprakelijkheid -->
+  <div id="disclaimerModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="disclaimerTitle">
+    <div class="modal">
+      <h3 id="disclaimerTitle">⚖️ Disclaimer &amp; eigen verantwoordelijkheid</h3>
+      <div class="disclaimer-body">
+        <p><strong>DroneCheck NL is uitsluitend een hulpmiddel ter oriëntatie.</strong> De makers en beheerders van DroneCheck NL aanvaarden geen enkele aansprakelijkheid voor directe of indirecte schade, boetes, incidenten, letsel of gevolgschade die voortvloeit uit het gebruik van deze app of het vertrouwen op de getoonde gegevens.</p>
+        <p>Als dronepiloot / exploitant blijf je te allen tijde <strong>zelf verantwoordelijk</strong> om vóór elke vlucht alle actuele en officiële informatie te controleren, waaronder:</p>
+        <ul>
+          <li><strong>Actuele NOTAMs en luchtruim</strong> via officiële bronnen zoals GoDrone, Aeret en LVNL eAIP;</li>
+          <li><strong>CTR-zones, UAS-zones en hoogtes</strong> (inclusief eventuele voorwaarden of tijdelijke beperkingen);</li>
+          <li><strong>Natura 2000, natuurgebieden en lokale regels</strong> (zoals rustperiodes en gemeentelijke verordeningen);</li>
+          <li><strong>Weer, zicht (VLOS), obstakels en infrastructuur</strong> (zoals wegen, spoorlijnen en hoogspanning);</li>
+          <li><strong>Eigen bevoegdheden, certificaten en RDW-registratie</strong> conform EASA-regelgeving.</li>
+        </ul>
+        <p>Kaartlagen en externe bronnen kunnen vertraagd, onvolledig of onjuist zijn. Bij twijfel: <strong>niet vliegen</strong>.</p>
+      </div>
+      <div class="modal-actions">
+        <button id="acceptDisclaimerModalBtn" type="button">Ik begrijp het &amp; vink aan</button>
+        <button id="closeDisclaimerModalBtn" type="button" class="secondary">Sluiten</button>
+      </div>
     </div>
   </div>
 </body>

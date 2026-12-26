@@ -569,63 +569,23 @@ async function updateAddress() {
 $('height').addEventListener('input', () => { if (Number($('height').value) > 0) $('height').classList.remove('input-error'); });
 $('when').value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
-function applyCoords(latVal, lonVal, shouldReset = true) {
-  const latEl = $('lat');
-  const lonEl = $('lon');
-  if (!latEl || !lonEl) return;
-  latEl.value = Number(latVal).toFixed(6);
-  lonEl.value = Number(lonVal).toFixed(6);
-  latEl.dispatchEvent(new Event('change'));
-  lonEl.dispatchEvent(new Event('change'));
-  if (shouldReset && typeof reset === 'function') reset();
-  if (typeof updateAddress === 'function') updateAddress();
-  if (typeof updateExternalMapLinks === 'function') updateExternalMapLinks();
-}
-
 function requestGpsLocation(silent = false) {
-  const statusEl = $('status');
   if (!navigator.geolocation) {
-    if (!silent) {
-      if (statusEl) statusEl.textContent = 'GPS-locatie niet beschikbaar op dit apparaat.';
-      alert('GPS-locatie niet beschikbaar. Kies handmatig een locatie.');
-    }
+    if (!silent) alert('GPS-locatie niet beschikbaar. Kies handmatig een locatie.');
     return;
   }
-  if (!silent && statusEl) statusEl.textContent = 'GPS-locatie ophalen...';
-  navigator.geolocation.getCurrentPosition(
-    p => {
-      applyCoords(p.coords.latitude, p.coords.longitude, true);
-      if (statusEl) statusEl.textContent = `GPS bijgewerkt: ${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`;
-    },
-    err => {
-      const msg = err && err.code === 1
-        ? 'Locatietoestemming geweigerd. Sta locatie toe in browser- of telefooninstellingen.'
-        : 'GPS-locatie kon niet worden opgehaald. Probeer opnieuw of kies een plek op de kaart.';
-      if (statusEl && !silent) statusEl.textContent = msg;
-      if (!silent) alert(msg);
-    },
-    { enableHighAccuracy: true, timeout: 12000, maximumAge: 15000 }
-  );
+  navigator.geolocation.getCurrentPosition(p => {
+    $('lat').value = p.coords.latitude.toFixed(6);
+    $('lon').value = p.coords.longitude.toFixed(6);
+    $('lat').dispatchEvent(new Event('change'));
+    reset();
+    updateAddress();
+  }, () => {
+    if (!silent) alert('GPS-locatie niet beschikbaar. Kies handmatig een locatie.');
+  }, { enableHighAccuracy: true, timeout: 8000 });
 }
 
-const gpsBtn = $('gps');
-if (gpsBtn) {
-  gpsBtn.onclick = e => {
-    e.preventDefault();
-    requestGpsLocation(false);
-  };
-}
-
-// Probeer bij opstarten stil het GPS-punt op te halen als de browser toestemming heeft
-setTimeout(() => {
-  try {
-    if (navigator.permissions && navigator.permissions.query) {
-      navigator.permissions.query({ name: 'geolocation' }).then(st => {
-        if (st.state === 'granted') requestGpsLocation(true);
-      }).catch(() => {});
-    }
-  } catch (_) {}
-}, 400);
+$('gps').onclick = () => requestGpsLocation(false);
 
 
 const manageModal = $('manageModal');
@@ -809,8 +769,6 @@ async function checkInfrastructure(lat, lon, radiusMeters) {
   const highways = elements.filter(e => e.tags && /^(motorway|motorway_link|trunk|trunk_link)$/.test(e.tags.highway || ''));
   const railways = elements.filter(e => e.tags && e.tags.railway === 'rail');
   return { highways, railways, radius: r };
-
-  } catch (err) { console.warn('renderZonesMap fallback:', err); }
 }
 
 let zonesMapInstance = null;
@@ -887,7 +845,6 @@ function applyZoneRisksToDroneCards(riskInfo) {
 }
 
 function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
-  try {
   const wrap = $('zonesMapWrap');
   if (!wrap || !window.L) return;
 
@@ -907,12 +864,7 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
     zonesLayerGroup = L.layerGroup().addTo(zonesMapInstance);
   }
 
-  try {
-    zonesLayerGroup.clearLayers();
-  } catch (_) {
-    try { zonesMapInstance.removeLayer(zonesLayerGroup); } catch (__) {}
-    zonesLayerGroup = L.layerGroup().addTo(zonesMapInstance);
-  }
+  zonesLayerGroup.clearLayers();
   if (zonesMapInstance && !zonesMapInstance.getPane('n2kOverlayPane')) {
     const pane = zonesMapInstance.createPane('n2kOverlayPane');
     pane.style.zIndex = '430';

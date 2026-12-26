@@ -536,6 +536,7 @@ function reset() {
   const nb = $('notamBox'); if (nb) { nb.hidden = true; nb.innerHTML = ''; }
   renderNatura2000(null);
   const zw = $('zonesMapWrap'); if (zw) zw.hidden = true;
+  const zc = $('zonesMapCard'); if (zc) zc.hidden = true;
 }
 
 let addrTimer = null;
@@ -781,12 +782,15 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
   const hasRail = Boolean(infraResult?.railways?.length);
   const hasAirspace = Boolean(relevantAreas?.length);
 
+  const card = $('zonesMapCard');
   if (!hasRoad && !hasRail && !hasAirspace) {
     wrap.hidden = true;
+    if (card) card.hidden = true;
     return;
   }
 
   wrap.hidden = false;
+  if (card) card.hidden = false;
   if (!zonesMapInstance) {
     zonesMapInstance = L.map('zonesMap').setView([lat, lon], 13);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -858,14 +862,26 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
     }
   }
 
-  if (Array.isArray(window.__lastN2kPoints) && window.__lastN2kPoints.length) {
-    for (const pt of window.__lastN2kPoints.slice(0, 20)) {
-      L.circleMarker([pt.lat, pt.lon], {
-        radius: 6,
-        color: '#1b5e20',
-        fillColor: '#4caf50',
-        fillOpacity: 0.9
-      }).addTo(zonesLayerGroup).bindPopup('Natura 2000 / natuurgebied: ' + escapeHtml(pt.name));
+  if (Array.isArray(window.__lastN2kFeatures) && window.__lastN2kFeatures.length) {
+    for (const feat of window.__lastN2kFeatures.slice(0, 40)) {
+      const popup = 'Natura 2000 / natuurgebied: ' + escapeHtml(feat.name);
+      if (Array.isArray(feat.geometry) && feat.geometry.length > 2) {
+        const pts = feat.geometry.map(p => [p.lat, p.lon]);
+        L.polygon(pts, {
+          color: '#0b3d16',
+          weight: 2,
+          fillColor: '#145a23',
+          fillOpacity: 0.55
+        }).addTo(zonesLayerGroup).bindPopup(popup);
+      } else if (feat.center && feat.center.lat && feat.center.lon) {
+        L.circle([feat.center.lat, feat.center.lon], {
+          radius: 350,
+          color: '#0b3d16',
+          weight: 2,
+          fillColor: '#145a23',
+          fillOpacity: 0.5
+        }).addTo(zonesLayerGroup).bindPopup(popup);
+      }
     }
   }
 
@@ -934,12 +950,12 @@ async function checkNatura2000(lat, lon, radiusMeters) {
   const r = Math.min(Math.max(Number(radiusMeters) || 1000, 100), 5000);
   // Query PDOK Natura 2000 WFS/ArcGIS or Overpass boundary=protected_area / leisure=nature_reserve
   try {
-    const query = `[out:json][timeout:10];(
+    const query = `[out:json][timeout:12];(
       relation["boundary"="protected_area"](around:${r},${lat},${lon});
       way["boundary"="protected_area"](around:${r},${lat},${lon});
       relation["leisure"="nature_reserve"](around:${r},${lat},${lon});
       way["leisure"="nature_reserve"](around:${r},${lat},${lon});
-    );out tags center;`;
+    );out tags center geom;`;
     const resp = await fetch('https://overpass-api.de/api/interpreter', {
       method: 'POST',
       body: 'data=' + encodeURIComponent(query),
@@ -949,12 +965,28 @@ async function checkNatura2000(lat, lon, radiusMeters) {
     const data = await resp.json();
     const els = Array.isArray(data.elements) ? data.elements : [];
     const names = [...new Set(els.map(e => e.tags?.name || e.tags?.['name:nl']).filter(Boolean))];
-    window.__lastN2kPoints = els
-      .filter(e => (e.center && e.center.lat && e.center.lon) && (e.tags?.name || e.tags?.['name:nl']))
-      .map(e => ({ lat: e.center.lat, lon: e.center.lon, name: e.tags.name || e.tags['name:nl'] }));
+    window.__lastN2kFeatures = els
+      .filter(e => e.tags?.name || e.tags?.['name:nl'])
+      .map(e => ({
+        name: e.tags.name || e.tags['name:nl'],
+        center: e.center || null,
+        geometry: e.geometry || null
+      }));
     return { names, radius: r };
   } catch (err) {
     return { error: err.message, radius: r };
+  }
+}
+
+
+function renderMilitaryNotice(lat, lon, radiusMeters, relevantAreas) {
+  const box = $('n2kBox');
+  if (!box) return;
+  const nearOldebroek = (lat > 52.32 && lat < 52.52 && lon > 5.82 && lon < 6.08);
+  const hasMilLayer = (relevantAreas || []).some(a => /mil|schiet|ctr|tma|eh-r|restricted|danger/i.test(String(a.label || '') + ' ' + String(a.p?.Name || '')));
+  if (nearOldebroek || hasMilLayer) {
+    box.className = 'n2k-box warn';
+    box.innerHTML += `<div style="margin-top:6px;"><strong>🪖 Militair luchtruim / oefengebied:</strong> Controleer op <strong>GoDrone</strong> / <strong>Aeret</strong> of jouw hoogte en cirkel in (de buurt van) militair luchtruim of schietterrein liggen (zoals Artillerie Schietkamp Oldebroek).</div>`;
   }
 }
 
@@ -1027,6 +1059,7 @@ $('check').onclick = async () => {
     renderNotamStatus(lat, lon, $('when')?.value);
     const n2kRes = await checkNatura2000(lat, lon, radiusVal);
     renderNatura2000(n2kRes);
+    renderMilitaryNotice(lat, lon, radiusVal, relevant);
 
     const evaluated = found.map(x => ({ ...x, assessment: assess(x.p, h, elevation) }));
     const relevant = evaluated.filter(x => x.assessment.status === 'relevant');

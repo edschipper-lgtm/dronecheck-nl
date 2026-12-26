@@ -103,6 +103,19 @@ function openDroneSpecsModal(drone) {
 $('closeDroneSpecsModal')?.addEventListener('click', () => { $('droneSpecsModal').hidden = true; });
 $('droneSpecsModal')?.addEventListener('click', e => { if (e.target === $('droneSpecsModal')) $('droneSpecsModal').hidden = true; });
 
+
+function formatDateNL(val) {
+  if (!val) return '';
+  const s = String(val).trim();
+  const m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (m) {
+    const dd = m[3].padStart(2, '0');
+    const mm = m[2].padStart(2, '0');
+    return `${dd}-${mm}-${m[1]}`;
+  }
+  return s;
+}
+
 let drones;
 try { drones = JSON.parse(localStorage.getItem('dronecheck_drones') || 'null'); } catch {}
 if (!Array.isArray(drones) || !drones.length) {
@@ -125,7 +138,7 @@ function renderRdw() {
     $('rdwDisplay').textContent = 'Niet ingesteld (nummer en einddatum verplicht)';
   } else {
     $('rdwDisplay').textContent = rdwExpiry
-      ? `${rdwNumber} · Geldig tot ${rdwExpiry}`
+      ? `${rdwNumber} · Geldig tot ${formatDateNL(rdwExpiry)}`
       : `${rdwNumber} · ⚠️ Einddatum ontbreekt`;
   }
 }
@@ -252,6 +265,13 @@ function openCertEdit(id) {
   $('certNoteInput').value = c.note || '';
   $('certExpiryInput').value = c.expiry || '';
   $('certFileInput').value = '';
+  const isExempt = id === 'zelftraining' || id === 'praktijk_a2';
+  const expLabel = $('certExpiryInput')?.closest('label');
+  if (expLabel) {
+    expLabel.childNodes[0].textContent = isExempt
+      ? 'Einddatum / geldig tot (optioneel voor zelftraining) '
+      : 'Einddatum / geldig tot (verplicht) ';
+  }
   certEditModal.hidden = false;
 }
 
@@ -322,8 +342,9 @@ $('certFileInput')?.addEventListener('change', async () => {
 $('saveCertEditBtn').onclick = async () => {
   const c = certs.find(x => x.id === activeCertEditId);
   if (!c) return;
+  const isTrainingExempt = c.id === 'zelftraining' || c.id === 'praktijk_a2';
   const exp = $('certExpiryInput').value.trim();
-  if (!exp) {
+  if (!exp && !isTrainingExempt) {
     alert('Vul de verplichte einddatum / geldig tot in voor dit certificaat.');
     $('certExpiryInput').focus();
     return;
@@ -376,7 +397,7 @@ function renderCerts() {
     return `<div class="cert-card">
       <div class="cert-title">${escapeHtml(c.title)}</div>
       <div class="cert-meta">${escapeHtml(c.note || 'Geen opmerking')}</div>
-      <div class="cert-meta">${c.expiry ? '📅 Geldig tot: <strong>' + escapeHtml(c.expiry) + '</strong>' : '⚠️ Einddatum verplicht'}</div>
+      <div class="cert-meta">${c.expiry ? '📅 Geldig tot: <strong>' + escapeHtml(formatDateNL(c.expiry)) + '</strong>' : ((c.id === 'zelftraining' || c.id === 'praktijk_a2') ? 'ℹ️ Geen einddatum vereist' : '⚠️ Einddatum verplicht')}</div>
       <div class="cert-meta">${hasPdf ? '✅ PDF: ' + escapeHtml(c.fileName || 'bestand.pdf') : '⚠️ Nog geen PDF geüpload'}</div>
       <div class="cert-actions">
         ${hasPdf ? `<button type="button" data-cert-view="${escapeHtml(c.id)}">👁️ Bekijken</button>` : ''}
@@ -441,7 +462,7 @@ function renderOwnedDroneTiles() {
         <img class="drone-photo" src="${escapeHtml(img)}" alt="${escapeHtml(d.name)}">
       </div>
       <div class="drone-name">${escapeHtml(d.name)}</div>
-      <div><span class="drone-class">${escapeHtml(d.cls || 'Onbekend')}</span>${d.weight ? ` <small>· <strong>${escapeHtml(d.weight)} g</strong></small>` : ''}</div>
+      <div><span class="drone-class">${escapeHtml(d.cls || 'Onbekend')}</span>${(d.weight || DRONE_SPECS[d.name]?.gewicht) ? ` <small>· <strong>${escapeHtml(d.weight ? d.weight + ' g' : DRONE_SPECS[d.name].gewicht)}</strong></small>` : ''}</div>
     </article>`;
   }).join('');
   wrap.querySelectorAll('[data-drone-idx]').forEach(el => {
@@ -498,7 +519,7 @@ function renderDroneTiles(evaluation = null) {
         <img class="drone-photo" src="${escapeHtml(img)}" alt="${escapeHtml(d.name)}">
       </div>
       <div class="drone-name">${escapeHtml(d.name)}</div>
-      <div><span class="drone-class">${escapeHtml(d.cls || 'Onbekend')}</span>${d.weight ? ` <small>· <strong>${escapeHtml(d.weight)} g</strong></small>` : ''}</div>
+      <div><span class="drone-class">${escapeHtml(d.cls || 'Onbekend')}</span>${(d.weight || DRONE_SPECS[d.name]?.gewicht) ? ` <small>· <strong>${escapeHtml(d.weight ? d.weight + ' g' : DRONE_SPECS[d.name].gewicht)}</strong></small>` : ''}</div>
       <div class="tile-status">${dot} ${escapeHtml(labelText)}</div>
       <p class="tile-reason">${escapeHtml(reason)}</p>
     </article>`;

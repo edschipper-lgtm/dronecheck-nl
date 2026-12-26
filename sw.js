@@ -1,10 +1,10 @@
-const CACHE = 'dronecheck-v33';
+const CACHE = 'dronecheck-v34';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll([
     './',
     'index.html',
-    'app.js?v=33',
-    'map.js?v=33',
+    'app.js?v=34',
+    'map.js?v=34',
     'manifest.webmanifest',
     'assets/drones/mavic4pro.png',
     'assets/drones/avata360.png',

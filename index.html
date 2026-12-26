@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 3.6</title>
+  <title>DroneCheck NL 3.7</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -28,7 +28,8 @@
     .specs-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
     .specs-table th, .specs-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e2eaf2; vertical-align: top; }
     .specs-table th { width: 38%; color: #365067; font-weight: 700; }
-    .cert-card { justify-content: flex-start; }
+    .cert-card { display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
+    .cert-card-top { display: flex; flex-direction: column; gap: 4px; }
     .cert-actions { margin-top: auto; padding-top: 8px; }
     .address-search-row { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
     .address-search-row input { flex: 1 1 260px; }
@@ -94,7 +95,7 @@
 </head>
 <body>
   <header>
-    <h1>🚁 DroneCheck NL 3.6</h1>
+    <h1>🚁 DroneCheck NL 3.7</h1>
     <p>In één oogopslag: vliegen of niet?</p>
   </header>
 
@@ -331,7 +332,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="app.js?v=36"></script>
-  <script src="map.js?v=36"></script>
+  <script src="app.js?v=37"></script>
+  <script src="map.js?v=37"></script>
 </body>
 </html>

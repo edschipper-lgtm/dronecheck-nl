@@ -395,10 +395,12 @@ function renderCerts() {
   const cardsHtml = sortedCerts.map(c => {
     const hasPdf = Boolean(c.dataUrl);
     return `<div class="cert-card">
-      <div class="cert-title">${escapeHtml(c.title)}</div>
-      <div class="cert-meta">${escapeHtml(c.note || 'Geen opmerking')}</div>
-      <div class="cert-meta">${c.expiry ? '📅 Geldig tot: <strong>' + escapeHtml(formatDateNL(c.expiry)) + '</strong>' : ((c.id === 'zelftraining' || c.id === 'praktijk_a2') ? 'ℹ️ Geen einddatum vereist' : '⚠️ Einddatum verplicht')}</div>
-      <div class="cert-meta">${hasPdf ? '✅ PDF: ' + escapeHtml(c.fileName || 'bestand.pdf') : '⚠️ Nog geen PDF geüpload'}</div>
+      <div class="cert-card-top">
+        <div class="cert-title">${escapeHtml(c.title)}</div>
+        <div class="cert-meta">${escapeHtml(c.note || 'Geen opmerking')}</div>
+        <div class="cert-meta">${c.expiry ? '📅 Geldig tot: <strong>' + escapeHtml(formatDateNL(c.expiry)) + '</strong>' : ((c.id === 'zelftraining' || c.id === 'praktijk_a2') ? 'ℹ️ Geen einddatum vereist' : '⚠️ Einddatum verplicht')}</div>
+        <div class="cert-meta">${hasPdf ? '✅ PDF: ' + escapeHtml(c.fileName || 'bestand.pdf') : '⚠️ Nog geen PDF geüpload'}</div>
+      </div>
       <div class="cert-actions">
         ${hasPdf ? `<button type="button" data-cert-view="${escapeHtml(c.id)}">👁️ Bekijken</button>` : ''}
         <button type="button" class="secondary" data-cert-edit="${escapeHtml(c.id)}">✏️ Wijzigen / PDF</button>
@@ -660,7 +662,7 @@ async function fetchLayer(id, label, lat, lon) {
     inSR: '4326',
     spatialRel: 'esriSpatialRelIntersects',
     outFields: '*',
-    returnGeometry: 'false'
+    returnGeometry: 'true'
   });
   const r = await fetch(`${service}/${id}/query?${q}`, { cache: 'no-store' });
   if (!r.ok) throw Error('HTTP ' + r.status);
@@ -727,10 +729,13 @@ async function searchAddress() {
       return;
     }
     const item = list[0];
-    $('lat').value = Number(item.lat).toFixed(6);
-    $('lon').value = Number(item.lon).toFixed(6);
+    const nLat = Number(item.lat);
+    const nLon = Number(item.lon);
+    $('lat').value = nLat.toFixed(6);
+    $('lon').value = nLon.toFixed(6);
     if (el) el.textContent = item.display_name || q;
     $('lat').dispatchEvent(new Event('change'));
+    if (typeof window.droneMapCenter === 'function') window.droneMapCenter(nLat, nLon);
     reset();
   } catch {
     if (el) el.textContent = 'Kon adres niet opzoeken.';
@@ -802,14 +807,32 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
   L.marker(center).addTo(zonesLayerGroup).bindPopup('Gekozen vliegplek');
 
   if (hasAirspace) {
-    L.circle(center, {
-      radius: Math.min(Number(radiusMeters) || 1000, 1500),
-      color: '#c62828',
-      weight: 2,
-      dashArray: '6,6',
-      fillColor: '#c62828',
-      fillOpacity: 0.14
-    }).addTo(zonesLayerGroup).bindPopup(`Luchtruim-overlap (${relevantAreas.length} gebied(en))`);
+    let drewPolygon = false;
+    for (const area of relevantAreas) {
+      const rings = area.geometry?.rings;
+      if (Array.isArray(rings) && rings.length) {
+        drewPolygon = true;
+        const latlngs = rings.map(ring => ring.map(pt => [pt[1], pt[0]]));
+        L.polygon(latlngs, {
+          color: '#c62828',
+          weight: 2,
+          fillColor: '#c62828',
+          fillOpacity: 0.22
+        }).addTo(zonesLayerGroup).bindPopup(
+          `<strong>${escapeHtml(area.p?.Name || area.p?.Designator || area.label || 'Luchtruimgebied')}</strong><br>${escapeHtml(area.assessment?.text || '')}`
+        );
+      }
+    }
+    if (!drewPolygon) {
+      L.circle(center, {
+        radius: Math.min(Number(radiusMeters) || 1000, 1500),
+        color: '#c62828',
+        weight: 2,
+        dashArray: '6,6',
+        fillColor: '#c62828',
+        fillOpacity: 0.14
+      }).addTo(zonesLayerGroup).bindPopup(`Luchtruim-overlap (${relevantAreas.length} gebied(en))`);
+    }
   }
 
   if (hasRoad) {

@@ -5,7 +5,18 @@
       if (gpsPin) gpsPin.setLatLng(c);
       else gpsPin = L.circleMarker(c, { radius: 8, color: '#136f43', fillColor: '#31bb75', fillOpacity: 1 }).addTo(map).bindPopup('Mijn GPS-positie');
       setTimeout(() => updateMap(true), 120);
-    }, () => {}, { enableHighAccuracy: true, timeout: 8000 });
+    }, () => {}, { enableHighAccuracy: true, timeout: 8000 
+  window.droneMapCenter = (lat, lon) => {
+    const la = Number(lat);
+    const lo = Number(lon);
+    if (!Number.isFinite(la) || !Number.isFinite(lo)) return;
+    if (marker) marker.setLatLng([la, lo]);
+    else marker = L.marker([la, lo]).addTo(map);
+    if (circle) circle.setLatLng([la, lo]);
+    map.setView([la, lo], Math.max(map.getZoom(), 14));
+    updateMap(true);
+  };
+});
   }
   $('gps').addEventListener('click', syncGpsMarker);
   setTimeout(syncGpsMarker, 250);

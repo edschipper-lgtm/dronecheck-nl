@@ -1219,10 +1219,10 @@ $('check').onclick = async () => {
     const unknown = evaluated.filter(x => x.assessment.status === 'unknown');
     const higher = evaluated.filter(x => x.assessment.status === 'higher');
 
-    const onlySchipholCtr = relevant.length > 0 && relevant.every(x =>
-      String(x.p.Name || x.p.Designator || x.label).toUpperCase().includes('SCHIPHOL') ||
-      String(x.p.Name || x.p.Designator || x.label).toUpperCase().includes('EHAM')
-    );
+    const onlyCtrZone3Eligible = relevant.length > 0 && relevant.every(x => {
+      const txt = String(x.p.Name || x.p.Designator || x.label).toUpperCase();
+      return txt.includes('SCHIPHOL') || txt.includes('EHAM') || txt.includes('ROTTERDAM') || txt.includes('EHRD');
+    });
 
     let evaluation = {
       state: 'green',
@@ -1240,12 +1240,14 @@ $('check').onclick = async () => {
           ? `${failed} LVNL-laag/lagen konden niet worden opgehaald.`
           : `${unknown.length} gebied(en) konden niet op hoogte worden beoordeeld.`
       };
-    } else if (onlySchipholCtr) {
+    } else if (onlyCtrZone3Eligible) {
+      const isRotterdam = relevant.some(x => /ROTTERDAM|EHRD/i.test(String(x.p.Name || x.p.Designator || x.label)));
+      const ctrName = isRotterdam ? 'ROTTERDAM CTR' : 'SCHIPHOL CTR';
       evaluation = {
         state: 'orange',
         icon: '🟠',
-        labelText: 'SCHIPHOL CTR: CHECK ZONE 3',
-        reason: 'Sinds 26 nov 2026 mag je in Zone 3 in de Open categorie vliegen. Controleer GoDrone voor de exacte zonegrens.'
+        labelText: `${ctrName}: CHECK ZONE 3 / 4`,
+        reason: 'Sinds 26 nov 2026 geldt Zone 3 (tot 120 m in Open categorie) naast Zone 4. Controleer GoDrone voor de exacte zonegrens en NOTAMs.'
       };
     } else if (relevant.length > 0) {
       evaluation = {
@@ -1271,19 +1273,26 @@ $('check').onclick = async () => {
       ? 'Controle afgerond: geen bekende luchtruimoverlap in opgehaalde lagen.'
       : 'Controle afgerond met waarschuwingen of controlepunten.';
     const extRisk = evaluateExternalZoneRisks(lat, lon, radiusVal);
-    const hasAirspaceHit = Array.isArray(relevant) && relevant.length > 0;
-    if (extRisk.hasRisk || hasAirspaceHit) {
+    const nonCtrRelevant = (relevant || []).filter(x => {
+      const txt = String(x.p?.Name || x.p?.Designator || x.label || '').toUpperCase();
+      const isCtrOnly = (txt.includes('CTR') && (txt.includes('SCHIPHOL') || txt.includes('EHAM') || txt.includes('ROTTERDAM') || txt.includes('EHRD')));
+      return !isCtrOnly;
+    });
+    const hasHardAirspaceHit = nonCtrRelevant.length > 0;
+    if (extRisk.hasMil || hasHardAirspaceHit) {
       const mergedRisk = {
         hasMil: extRisk.hasMil,
-        hasAir: extRisk.hasAir || hasAirspaceHit,
+        hasAir: extRisk.hasAir || hasHardAirspaceHit,
         milNames: extRisk.milNames,
-        airNames: extRisk.airNames.length ? extRisk.airNames : (relevant || []).map(x => x.p?.Name || x.p?.Designator || x.label).filter(Boolean),
+        airNames: extRisk.airNames.length ? extRisk.airNames : nonCtrRelevant.map(x => x.p?.Name || x.p?.Designator || x.label).filter(Boolean),
         hasRisk: true
       };
       applyZoneRisksToDroneCards(mergedRisk);
       $('status').textContent = extRisk.hasMil
         ? 'Controle afgerond: militair gebied of vliegveld gedetecteerd (GoDrone/NOTAM is leidend).'
         : 'Controle afgerond: luchtvaartgebied / vliegveldzone gedetecteerd (GoDrone/NOTAM is leidend).';
+    } else if (evaluation.state === 'orange' && /ZONE 3/.test(evaluation.labelText)) {
+      $('status').textContent = 'Controle afgerond: CTR Zone 3/4 gedetecteerd — controleer exacte grens en NOTAMs op GoDrone.';
     }
     const zCard = $('zonesMapCard');
     if (zCard) {

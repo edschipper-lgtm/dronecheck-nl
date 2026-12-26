@@ -532,6 +532,7 @@ function reset() {
   $('details').textContent = 'Voer de controle opnieuw uit.';
   renderInfraWarning(null);
   const nb = $('notamBox'); if (nb) { nb.hidden = true; nb.innerHTML = ''; }
+  const zw = $('zonesMapWrap'); if (zw) zw.hidden = true;
 }
 
 let addrTimer = null;
@@ -707,13 +708,49 @@ function assess(p, h, terrain) {
 
 
 // Infrastructuurcheck (rijkswegen en treinspoor binnen GPS-cirkel via Overpass API)
+
+async function searchAddress() {
+  const q = $('addressInput')?.value.trim();
+  if (!q) {
+    alert('Vul eerst een adres in.');
+    return;
+  }
+  const el = $('addressText');
+  if (el) el.textContent = 'Adres zoeken…';
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=nl&q=${encodeURIComponent(q)}`;
+    const r = await fetch(url, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const list = await r.json();
+    if (!Array.isArray(list) || !list.length) {
+      if (el) el.textContent = 'Adres niet gevonden.';
+      return;
+    }
+    const item = list[0];
+    $('lat').value = Number(item.lat).toFixed(6);
+    $('lon').value = Number(item.lon).toFixed(6);
+    if (el) el.textContent = item.display_name || q;
+    $('lat').dispatchEvent(new Event('change'));
+    reset();
+  } catch {
+    if (el) el.textContent = 'Kon adres niet opzoeken.';
+  }
+}
+$('searchAddressBtn')?.addEventListener('click', searchAddress);
+$('addressInput')?.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    searchAddress();
+  }
+});
+
 async function checkInfrastructure(lat, lon, radiusMeters) {
   const r = Math.min(Math.max(Number(radiusMeters) || 1000, 100), 15000);
   const query = `[out:json][timeout:12];(
     way["highway"="motorway"](around:${r},${lat},${lon});
     way["highway"="trunk"](around:${r},${lat},${lon});
     way["railway"="rail"](around:${r},${lat},${lon});
-  );out ids tags;`;
+  );out tags geom;`;
   const resp = await fetch('https://overpass-api.de/api/interpreter', {
     method: 'POST',
     body: 'data=' + encodeURIComponent(query),
@@ -726,6 +763,83 @@ async function checkInfrastructure(lat, lon, radiusMeters) {
   const railways = elements.filter(e => e.tags && e.tags.railway === 'rail');
   return { highways, railways, radius: r };
 }
+
+let zonesMapInstance = null;
+let zonesLayerGroup = null;
+
+function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
+  const wrap = $('zonesMapWrap');
+  if (!wrap || !window.L) return;
+
+  const hasRoad = Boolean(infraResult?.highways?.length);
+  const hasRail = Boolean(infraResult?.railways?.length);
+  const hasAirspace = Boolean(relevantAreas?.length);
+
+  if (!hasRoad && !hasRail && !hasAirspace) {
+    wrap.hidden = true;
+    return;
+  }
+
+  wrap.hidden = false;
+  if (!zonesMapInstance) {
+    zonesMapInstance = L.map('zonesMap').setView([lat, lon], 13);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(zonesMapInstance);
+    zonesLayerGroup = L.layerGroup().addTo(zonesMapInstance);
+  }
+
+  zonesLayerGroup.clearLayers();
+  const center = [lat, lon];
+  const circle = L.circle(center, {
+    radius: Number(radiusMeters) || 1000,
+    color: '#1876dc',
+    weight: 2,
+    fillOpacity: 0.08
+  }).addTo(zonesLayerGroup);
+
+  L.marker(center).addTo(zonesLayerGroup).bindPopup('Gekozen vliegplek');
+
+  if (hasAirspace) {
+    L.circle(center, {
+      radius: Math.min(Number(radiusMeters) || 1000, 1500),
+      color: '#c62828',
+      weight: 2,
+      dashArray: '6,6',
+      fillColor: '#c62828',
+      fillOpacity: 0.14
+    }).addTo(zonesLayerGroup).bindPopup(`Luchtruim-overlap (${relevantAreas.length} gebied(en))`);
+  }
+
+  if (hasRoad) {
+    for (const way of infraResult.highways.slice(0, 60)) {
+      if (Array.isArray(way.geometry) && way.geometry.length > 1) {
+        const pts = way.geometry.map(pt => [pt.lat, pt.lon]);
+        L.polyline(pts, { color: '#e67e22', weight: 4, opacity: 0.85 })
+          .addTo(zonesLayerGroup)
+          .bindPopup('Rijksweg / autosnelweg: ' + escapeHtml(way.tags?.ref || way.tags?.name || 'Weg'));
+      }
+    }
+  }
+
+  if (hasRail) {
+    for (const way of infraResult.railways.slice(0, 60)) {
+      if (Array.isArray(way.geometry) && way.geometry.length > 1) {
+        const pts = way.geometry.map(pt => [pt.lat, pt.lon]);
+        L.polyline(pts, { color: '#8e24aa', weight: 4, opacity: 0.85 })
+          .addTo(zonesLayerGroup)
+          .bindPopup('Treinspoor: ' + escapeHtml(way.tags?.name || way.tags?.operator || 'Spoor'));
+      }
+    }
+  }
+
+  setTimeout(() => {
+    zonesMapInstance.invalidateSize();
+    zonesMapInstance.fitBounds(circle.getBounds(), { padding: [16, 16] });
+  }, 100);
+}
+
 
 function renderInfraWarning(result) {
   const box = $('infraWarning');
@@ -821,6 +935,7 @@ $('check').onclick = async () => {
     }
     renderInfraWarning(infraResult);
     renderNotamStatus(lat, lon, $('when')?.value);
+    renderZonesMap(lat, lon, radiusVal, relevant, infraResult);
 
     const evaluated = found.map(x => ({ ...x, assessment: assess(x.p, h, elevation) }));
     const relevant = evaluated.filter(x => x.assessment.status === 'relevant');

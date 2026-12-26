@@ -840,7 +840,7 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
     for (const way of infraResult.highways.slice(0, 200)) {
       if (Array.isArray(way.geometry) && way.geometry.length > 1) {
         const pts = way.geometry.map(pt => [pt.lat, pt.lon]);
-        L.polyline(pts, { color: '#e65100', weight: 5, opacity: 0.9 })
+        L.polyline(pts, { color: '#00bcd4', weight: 5, opacity: 0.95 })
           .addTo(zonesLayerGroup)
           .bindPopup('Rijksweg / autosnelweg: ' + escapeHtml(way.tags?.ref || way.tags?.name || 'Weg'));
       }
@@ -855,6 +855,17 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
           .addTo(zonesLayerGroup)
           .bindPopup('Treinspoor: ' + escapeHtml(way.tags?.name || way.tags?.operator || 'Spoor'));
       }
+    }
+  }
+
+  if (Array.isArray(window.__lastN2kPoints) && window.__lastN2kPoints.length) {
+    for (const pt of window.__lastN2kPoints.slice(0, 20)) {
+      L.circleMarker([pt.lat, pt.lon], {
+        radius: 6,
+        color: '#1b5e20',
+        fillColor: '#4caf50',
+        fillOpacity: 0.9
+      }).addTo(zonesLayerGroup).bindPopup('Natura 2000 / natuurgebied: ' + escapeHtml(pt.name));
     }
   }
 
@@ -926,6 +937,8 @@ async function checkNatura2000(lat, lon, radiusMeters) {
     const query = `[out:json][timeout:10];(
       relation["boundary"="protected_area"](around:${r},${lat},${lon});
       way["boundary"="protected_area"](around:${r},${lat},${lon});
+      relation["leisure"="nature_reserve"](around:${r},${lat},${lon});
+      way["leisure"="nature_reserve"](around:${r},${lat},${lon});
     );out tags center;`;
     const resp = await fetch('https://overpass-api.de/api/interpreter', {
       method: 'POST',
@@ -936,6 +949,9 @@ async function checkNatura2000(lat, lon, radiusMeters) {
     const data = await resp.json();
     const els = Array.isArray(data.elements) ? data.elements : [];
     const names = [...new Set(els.map(e => e.tags?.name || e.tags?.['name:nl']).filter(Boolean))];
+    window.__lastN2kPoints = els
+      .filter(e => (e.center && e.center.lat && e.center.lon) && (e.tags?.name || e.tags?.['name:nl']))
+      .map(e => ({ lat: e.center.lat, lon: e.center.lon, name: e.tags.name || e.tags['name:nl'] }));
     return { names, radius: r };
   } catch (err) {
     return { error: err.message, radius: r };

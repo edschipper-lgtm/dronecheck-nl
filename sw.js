@@ -1,10 +1,10 @@
-const CACHE = 'dronecheck-v56';
+const CACHE = 'dronecheck-v57';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll([
     './',
     'index.html',
-    'app.js?v=56',
-    'map.js?v=56',
+    'app.js?v=57',
+    'map.js?v=57',
     'manifest.webmanifest',
     'assets/drones/mavic4pro.png',
     'assets/drones/avata360.png',
@@ -20,5 +20,5 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+  e.respondWith(fetch(e.request, { cache: 'no-store' }).catch(() => caches.match(e.request)));
 });

@@ -1526,3 +1526,14 @@ $('disclaimerAccept')?.addEventListener('change', () => {
   const wrap = $('disclaimerCheckWrap');
   if (cb && cb.checked && wrap) wrap.classList.remove('input-error');
 });
+
+
+document.addEventListener('click', e => {
+  const t = e.target instanceof Element ? e.target : null;
+  if (!t) return;
+  if (t.closest('#disclaimerBtn')) {
+    e.preventDefault();
+    const m = $('disclaimerModal');
+    if (m) { m.hidden = false; m.removeAttribute('hidden'); }
+  }
+});

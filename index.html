@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 6.4</title>
+  <title>DroneCheck NL 6.5</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -157,7 +157,7 @@
 </head>
 <body>
   <header>
-    <h1>🚁 DroneCheck NL 6.4</h1>
+    <h1>🚁 DroneCheck NL 6.5</h1>
     <p>In één oogopslag: vliegen of niet?</p>
   </header>
 
@@ -440,21 +440,21 @@
   <!-- Pop-up: Disclaimer en aansprakelijkheid -->
   <div id="disclaimerModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="disclaimerTitle">
     <div class="modal">
-      <h3 id="disclaimerTitle">⚖️ Disclaimer &amp; eigen verantwoordelijkheid</h3>
+      <h3 id="disclaimerTitle">⚖️ Geen aansprakelijkheid &amp; eigen verantwoordelijkheid</h3>
       <div class="disclaimer-body">
-        <p><strong>DroneCheck NL is uitsluitend een hulpmiddel ter oriëntatie.</strong> De makers en beheerders van DroneCheck NL aanvaarden geen enkele aansprakelijkheid voor directe of indirecte schade, boetes, incidenten, letsel of gevolgschade die voortvloeit uit het gebruik van deze app of het vertrouwen op de getoonde gegevens.</p>
-        <p>Als dronepiloot / exploitant blijf je te allen tijde <strong>zelf verantwoordelijk</strong> om vóór elke vlucht alle actuele en officiële informatie te controleren, waaronder:</p>
+        <p><strong>DroneCheck NL is uitsluitend een hulpmiddel ter oriëntatie.</strong> De makers, ontwikkelaars en beheerders van DroneCheck NL zijn <strong>niet verantwoordelijk en niet aansprakelijk</strong> voor enige directe of indirecte schade, boetes, strafrechtelijke of bestuursrechtelijke sancties, ongevallen, letsel, privacyschendingen, verlies van toestellen of gevolgschade.</p>
+        <p>De <strong>dronepiloot en exploitant zijn te allen tijde zelf volledig verantwoordelijk en aansprakelijk</strong> voor iedere vlucht, inclusief de volledige controle van:</p>
         <ul>
           <li><strong>Actuele NOTAMs en luchtruim</strong> via officiële bronnen zoals GoDrone, Aeret en LVNL eAIP;</li>
-          <li><strong>CTR-zones, UAS-zones en hoogtes</strong> (inclusief eventuele voorwaarden of tijdelijke beperkingen);</li>
-          <li><strong>Natura 2000, natuurgebieden en lokale regels</strong> (zoals rustperiodes en gemeentelijke verordeningen);</li>
-          <li><strong>Weer, zicht (VLOS), obstakels en infrastructuur</strong> (zoals wegen, spoorlijnen en hoogspanning);</li>
-          <li><strong>Eigen bevoegdheden, certificaten en RDW-registratie</strong> conform EASA-regelgeving.</li>
+          <li><strong>CTR-zones, UAS-zones, hoogtes en vliegvelden</strong> (inclusief voorwaarden, ontheffingen en tijdelijke beperkingen);</li>
+          <li><strong>Natura 2000, natuurgebieden en lokale regels</strong> (zoals rustperiodes, stiltegebieden en gemeentelijke verordeningen);</li>
+          <li><strong>Weer, zicht (VLOS), obstakels, mensenmenigten en infrastructuur</strong> (zoals wegen, spoorlijnen en hoogspanning);</li>
+          <li><strong>Eigen bevoegdheden, certificaten, verzekering en RDW-registratie</strong> conform EASA-regelgeving.</li>
         </ul>
-        <p>Kaartlagen en externe bronnen kunnen vertraagd, onvolledig of onjuist zijn. Bij twijfel: <strong>niet vliegen</strong>.</p>
+        <p>Kaartlagen, GPS-posities en externe API's kunnen vertraagd, onvolledig of onjuist zijn. Bij twijfel: <strong>niet vliegen</strong>.</p>
       </div>
       <div class="modal-actions">
-        <button id="acceptDisclaimerModalBtn" type="button">Ik begrijp het &amp; vink aan</button>
+        <button id="acceptDisclaimerModalBtn" type="button">Ik ben zelf verantwoordelijk &amp; vink aan</button>
         <button id="closeDisclaimerModalBtn" type="button" class="secondary">Sluiten</button>
       </div>
     </div>

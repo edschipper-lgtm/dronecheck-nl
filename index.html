@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 2.9</title>
+  <title>DroneCheck NL 3.0</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -20,6 +20,8 @@
     .grid-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 10px 0; }
     label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; color: #365067; }
     input, select { font: inherit; padding: 9px 10px; border: 1px solid #bdcad8; border-radius: 9px; width: 100%; background: #fff; color: #18344c; }
+    .notam-box { background: #f4f8fc; border: 1px solid #cbd9e8; border-left: 6px solid #1267bd; border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-size: 14px; color: #18344c; }
+    .notam-box strong { display: block; margin-bottom: 4px; }
     .infra-box { background: #fff6e6; border: 1px solid #f0c97a; border-left: 6px solid #c58b28; border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 14px; color: #18344c; }
     .infra-box.ok { background: #eef9f2; border-color: #b7e4c7; border-left-color: #198a44; }
     .infra-box strong { display: block; margin-bottom: 4px; }
@@ -76,7 +78,7 @@
 </head>
 <body>
   <header>
-    <h1>🚁 DroneCheck NL 2.9</h1>
+    <h1>🚁 DroneCheck NL 3.0</h1>
     <p>In één oogopslag: vliegen of niet?</p>
   </header>
 
@@ -123,6 +125,7 @@
       <h2>🚦 Mijn drones (vliegstatus)</h2>
       <div id="results" class="tile-grid"></div>
       <div id="infraWarning" class="infra-box" hidden></div>
+      <div id="notamBox" class="notam-box" hidden></div>
       <p class="muted">🟢 Geen bekende overlap (check NOTAMs / CTR Zone 3) · 🔴 Bevestigd/mogelijk niet toegestaan · 🟠 Onvolledige controle.</p>
     </section>
 
@@ -274,7 +277,7 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="app.js?v=29"></script>
-  <script src="map.js?v=29"></script>
+  <script src="app.js?v=30"></script>
+  <script src="map.js?v=30"></script>
 </body>
 </html>

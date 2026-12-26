@@ -332,6 +332,7 @@ function reset() {
   renderDroneTiles(null);
   $('details').textContent = 'Voer de controle opnieuw uit.';
   renderInfraWarning(null);
+  const nb = $('notamBox'); if (nb) { nb.hidden = true; nb.innerHTML = ''; }
 }
 
 let addrTimer = null;
@@ -561,6 +562,20 @@ function renderInfraWarning(result) {
     Je cirkel overlapt met ${parts.join(' en ')}.`;
 }
 
+
+function renderNotamStatus(lat, lon, whenVal) {
+  const box = $('notamBox');
+  if (!box) return;
+  const dtText = whenVal ? whenVal.replace('T', ' ') : 'gekozen tijdstip';
+  box.hidden = false;
+  box.innerHTML = `<strong>📡 NOTAMs (niet automatisch live gecontroleerd)</strong>
+    Deze versie haalt <b>geen</b> live NOTAM-feed op: de LVNL ArcGIS-lagen in de app bevatten geen actuele NOTAM-meldingen en externe NOTAM-bronnen blokkeren directe browser-aanvragen (CORS/authenticatie).
+    Controleer voor <code>${escapeHtml(dtText)}</code> op <code>${lat.toFixed(4)}, ${lon.toFixed(4)}</code> handmatig via
+    <a href="https://map.godrone.nl/" target="_blank" rel="noopener">GoDrone</a>,
+    <a href="https://aeret.kaartviewer.nl/?@dpf_basic" target="_blank" rel="noopener">Aeret</a> of
+    <a href="https://eaip.lvnl.nl/" target="_blank" rel="noopener">LVNL eAIP</a>.`;
+}
+
 $('check').onclick = async () => {
   const lat = +$('lat').value, lon = +$('lon').value, h = +$('height').value;
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || !(h > 0) || !$('when').value) {
@@ -592,6 +607,7 @@ $('check').onclick = async () => {
       infraResult = { error: err.message };
     }
     renderInfraWarning(infraResult);
+    renderNotamStatus(lat, lon, $('when')?.value);
 
     const evaluated = found.map(x => ({ ...x, assessment: assess(x.p, h, elevation) }));
     const relevant = evaluated.filter(x => x.assessment.status === 'relevant');

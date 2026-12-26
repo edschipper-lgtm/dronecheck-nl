@@ -331,6 +331,7 @@ function reset() {
   $('status').textContent = 'Gegevens gewijzigd. Controleer opnieuw.';
   renderDroneTiles(null);
   $('details').textContent = 'Voer de controle opnieuw uit.';
+  renderInfraWarning(null);
 }
 
 let addrTimer = null;
@@ -487,6 +488,67 @@ function assess(p, h, terrain) {
   return { status: 'unknown', text: 'Hoogtereferentie niet betrouwbaar vergelijkbaar.' };
 }
 
+
+// Infrastructuurcheck (rijkswegen en treinspoor binnen GPS-cirkel via Overpass API)
+async function checkInfrastructure(lat, lon, radiusMeters) {
+  const r = Math.min(Math.max(Number(radiusMeters) || 1000, 100), 15000);
+  const query = `[out:json][timeout:12];(
+    way["highway"="motorway"](around:${r},${lat},${lon});
+    way["highway"="trunk"](around:${r},${lat},${lon});
+    way["railway"="rail"](around:${r},${lat},${lon});
+  );out ids tags;`;
+  const resp = await fetch('https://overpass-api.de/api/interpreter', {
+    method: 'POST',
+    body: 'data=' + encodeURIComponent(query),
+    cache: 'no-store'
+  });
+  if (!resp.ok) throw new Error('Overpass HTTP ' + resp.status);
+  const data = await resp.json();
+  const elements = Array.isArray(data.elements) ? data.elements : [];
+  const highways = elements.filter(e => e.tags && (e.tags.highway === 'motorway' || e.tags.highway === 'trunk'));
+  const railways = elements.filter(e => e.tags && e.tags.railway === 'rail');
+  return { highways, railways, radius: r };
+}
+
+function renderInfraWarning(result) {
+  const box = $('infraWarning');
+  if (!box) return;
+  if (!result) {
+    box.hidden = true;
+    box.innerHTML = '';
+    return;
+  }
+  if (result.error) {
+    box.className = 'infra-box';
+    box.hidden = false;
+    box.innerHTML = `<strong>⚠️ Rijkswegen &amp; treinspoor: controle niet beschikbaar</strong>
+      Kon OpenStreetMap-infrastructuur niet ophalen (${escapeHtml(result.error)}). Houd bij twijfel minimaal <strong>50–150 meter</strong> afstand van snelwegen en spoorlijnen en check lokale regels.`;
+    return;
+  }
+  const hasRoad = result.highways.length > 0;
+  const hasRail = result.railways.length > 0;
+  if (!hasRoad && !hasRail) {
+    box.className = 'infra-box ok';
+    box.hidden = false;
+    box.innerHTML = `<strong>✅ Rijkswegen &amp; treinspoor (${Math.round(result.radius / 1000)} km cirkel)</strong>
+      Geen autosnelwegen/rijkswegen of spoorlijnen gevonden binnen de ingestelde zoekstraal. Blijf desondanks uit de buurt van verkeer en spoor.`;
+    return;
+  }
+  const parts = [];
+  if (hasRoad) {
+    const names = [...new Set(result.highways.map(e => e.tags.ref || e.tags.name).filter(Boolean))].slice(0, 4);
+    parts.push(`rijksweg/autosnelweg${names.length ? ' (' + names.join(', ') + ')' : ''} — adviesafstand: <strong>minimaal 50–150 meter</strong> (en niet erboven vliegen)`);
+  }
+  if (hasRail) {
+    const names = [...new Set(result.railways.map(e => e.tags.name || e.tags.operator).filter(Boolean))].slice(0, 4);
+    parts.push(`treinspoor${names.length ? ' (' + names.join(', ') + ')' : ''} — adviesafstand: <strong>minimaal 50–150 meter</strong> (in Nederland is geen vaste wettelijke meter-afstand voor Open categorie, maar ProRail/veiligheidsrichtlijnen adviseren ruime afstand en geen overvlucht)`);
+  }
+  box.className = 'infra-box';
+  box.hidden = false;
+  box.innerHTML = `<strong>⚠️ Waarschuwing: infrastructuur in je GPS-cirkel (${Math.round(result.radius / 1000)} km)</strong>
+    Je cirkel overlapt met ${parts.join(' en ')}.`;
+}
+
 $('check').onclick = async () => {
   const lat = +$('lat').value, lon = +$('lon').value, h = +$('height').value;
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || !(h > 0) || !$('when').value) {
@@ -509,6 +571,15 @@ $('check').onclick = async () => {
         if (Number.isFinite(ed.elevation?.[0])) elevation = ed.elevation[0];
       }
     } catch {}
+
+    const radiusVal = Number($('radius')?.value) || 1000;
+    let infraResult = null;
+    try {
+      infraResult = await checkInfrastructure(lat, lon, radiusVal);
+    } catch (err) {
+      infraResult = { error: err.message };
+    }
+    renderInfraWarning(infraResult);
 
     const evaluated = found.map(x => ({ ...x, assessment: assess(x.p, h, elevation) }));
     const relevant = evaluated.filter(x => x.assessment.status === 'relevant');

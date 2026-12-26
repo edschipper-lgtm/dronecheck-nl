@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 2.7</title>
+  <title>DroneCheck NL 2.8</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -20,6 +20,9 @@
     .grid-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 10px 0; }
     label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; color: #365067; }
     input, select { font: inherit; padding: 9px 10px; border: 1px solid #bdcad8; border-radius: 9px; width: 100%; background: #fff; color: #18344c; }
+    .infra-box { background: #fff6e6; border: 1px solid #f0c97a; border-left: 6px solid #c58b28; border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 14px; color: #18344c; }
+    .infra-box.ok { background: #eef9f2; border-color: #b7e4c7; border-left-color: #198a44; }
+    .infra-box strong { display: block; margin-bottom: 4px; }
     .address-box { background: #f2f7fc; border: 1px solid #d4e3f2; border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 14px; color: #18344c; }
     .address-box strong { color: #1267bd; }
     button, .btn { font: inherit; border: 0; background: #1267bd; color: white; border-radius: 9px; padding: 11px 14px; cursor: pointer; margin: 4px 4px 4px 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; font-weight: 600; }
@@ -73,7 +76,7 @@
 </head>
 <body>
   <header>
-    <h1>🚁 DroneCheck NL 2.7</h1>
+    <h1>🚁 DroneCheck NL 2.8</h1>
     <p>In één oogopslag: vliegen of niet?</p>
   </header>
 
@@ -119,7 +122,32 @@
     <section class="card">
       <h2>🚦 Mijn drones (vliegstatus)</h2>
       <div id="results" class="tile-grid"></div>
+      <div id="infraWarning" class="infra-box" hidden></div>
       <p class="muted">🟢 Geen bekende overlap (check NOTAMs / CTR Zone 3) · 🔴 Bevestigd/mogelijk niet toegestaan · 🟠 Onvolledige controle.</p>
+    </section>
+
+    <section class="card">
+      <h2>🚁 Mijn Drone's en Certificaten</h2>
+
+      <div class="rdw-box">
+        <div>
+          <div style="font-size:12px;font-weight:700;color:#1267bd;text-transform:uppercase;">RDW Exploitantnummer</div>
+          <div id="rdwDisplay" style="font-size:17px;font-weight:700;margin-top:2px;">Niet ingesteld</div>
+        </div>
+        <button id="editRdwBtn" type="button" class="secondary">✏️ Wijzigen</button>
+      </div>
+
+      <div id="ownedDroneTiles" class="tile-grid"></div>
+
+      <div style="margin-top:14px;">
+        <button id="openManageModal" type="button" class="secondary">➕ / 🗑️ Toevoegen / verwijderen</button>
+      </div>
+
+      <hr style="border:0;border-top:1px solid #e2eaf2;margin:18px 0;">
+
+      <h3>📄 Certificaten &amp; bevoegdheden (PDF)</h3>
+      <p class="muted">Upload en beheer je A1/A3, A2 en overige dronecertificaten als PDF. PDF's worden lokaal in je browser opgeslagen.</p>
+      <div id="certsGrid" class="cert-grid"></div>
     </section>
 
     <section class="card">
@@ -159,29 +187,7 @@
       </details>
     </section>
 
-    <section class="card">
-      <h2>🚁 Mijn Drone's</h2>
 
-      <div class="rdw-box">
-        <div>
-          <div style="font-size:12px;font-weight:700;color:#1267bd;text-transform:uppercase;">RDW Exploitantnummer</div>
-          <div id="rdwDisplay" style="font-size:17px;font-weight:700;margin-top:2px;">Niet ingesteld</div>
-        </div>
-        <button id="editRdwBtn" type="button" class="secondary">✏️ Wijzigen</button>
-      </div>
-
-      <div id="ownedDroneTiles" class="tile-grid"></div>
-
-      <div style="margin-top:14px;">
-        <button id="openManageModal" type="button" class="secondary">➕ / 🗑️ Toevoegen / verwijderen</button>
-      </div>
-
-      <hr style="border:0;border-top:1px solid #e2eaf2;margin:18px 0;">
-
-      <h3>📄 Certificaten &amp; bevoegdheden (PDF)</h3>
-      <p class="muted">Upload en beheer je A1/A3, A2 en overige dronecertificaten als PDF. PDF's worden lokaal in je browser opgeslagen.</p>
-      <div id="certsGrid" class="cert-grid"></div>
-    </section>
   </main>
 
   <!-- Pop-up: Drones toevoegen of verwijderen -->
@@ -268,7 +274,7 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="app.js?v=27"></script>
-  <script src="map.js?v=27"></script>
+  <script src="app.js?v=28"></script>
+  <script src="map.js?v=28"></script>
 </body>
 </html>

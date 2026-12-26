@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 3.2</title>
+  <title>DroneCheck NL 3.3</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -22,6 +22,12 @@
     input, select { font: inherit; padding: 9px 10px; border: 1px solid #bdcad8; border-radius: 9px; width: 100%; background: #fff; color: #18344c; }
     .notam-box { background: #f4f8fc; border: 1px solid #cbd9e8; border-left: 6px solid #1267bd; border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-size: 14px; color: #18344c; }
     .notam-box strong { display: block; margin-bottom: 4px; }
+    .input-error { border: 2px solid #c62828 !important; background: #fff4f4 !important; box-shadow: 0 0 0 3px rgba(198,40,40,0.18); }
+    .drone-tile.clickable { cursor: pointer; transition: transform 0.12s ease, box-shadow 0.12s ease; }
+    .drone-tile.clickable:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(18,103,189,0.14); }
+    .specs-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    .specs-table th, .specs-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e2eaf2; vertical-align: top; }
+    .specs-table th { width: 38%; color: #365067; font-weight: 700; }
     .infra-box { background: #fff6e6; border: 1px solid #f0c97a; border-left: 6px solid #c58b28; border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 14px; color: #18344c; }
     .infra-box.ok { background: #eef9f2; border-color: #b7e4c7; border-left-color: #198a44; }
     .infra-box strong { display: block; margin-bottom: 4px; }
@@ -57,7 +63,9 @@
     .radius-row label { flex-direction: row; align-items: center; gap: 8px; }
     .radius-row select { width: auto; }
     .rdw-box { background: #f3f8fd; border: 1px solid #cfe0f0; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-    .cert-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 10px; }
+    .cert-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+    @media (max-width: 720px) { .cert-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 480px) { .cert-grid { grid-template-columns: 1fr; } }
     .cert-card { border: 1px solid #d7e0e8; border-radius: 12px; padding: 12px; background: #f9fbfd; display: flex; flex-direction: column; gap: 6px; }
     .cert-title { font-weight: 700; font-size: 14px; }
     .cert-meta { font-size: 12px; color: #587087; }
@@ -79,7 +87,7 @@
 </head>
 <body>
   <header>
-    <h1>🚁 DroneCheck NL 3.2</h1>
+    <h1>🚁 DroneCheck NL 3.3</h1>
     <p>In één oogopslag: vliegen of niet?</p>
   </header>
 
@@ -258,8 +266,11 @@
       <label>Naam / type certificaat
         <input id="certNameInput" type="text" placeholder="Bijv. A1/A3 Bewijs van voltooiing">
       </label>
-      <label style="margin-top:10px;">Geldig tot / opmerking
-        <input id="certNoteInput" type="text" placeholder="Bijv. Geldig tot 2031 of RDW-nummer">
+      <label style="margin-top:10px;">Categorie / opmerking
+        <input id="certNoteInput" type="text" placeholder="Bijv. Open categorie A1/A3">
+      </label>
+      <label style="margin-top:10px;">Einddatum / geldig tot (verplicht)
+        <input id="certExpiryInput" type="date" required>
       </label>
       <label style="margin-top:10px;">Nieuw PDF-bestand (optioneel)
         <input id="certFileInput" type="file" accept="application/pdf,.pdf">
@@ -267,6 +278,20 @@
       <div class="modal-actions">
         <button id="saveCertEditBtn" type="button">Opslaan</button>
         <button id="cancelCertEditBtn" type="button" class="secondary">Annuleren</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pop-up: Drone eigenschappen -->
+  <div id="droneSpecsModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="droneSpecsTitle">
+    <div class="modal">
+      <h3 id="droneSpecsTitle">Drone eigenschappen</h3>
+      <div class="drone-photo-wrap" style="height:160px;margin-bottom:10px;">
+        <img id="droneSpecsImg" class="drone-photo" src="" alt="Drone">
+      </div>
+      <div id="droneSpecsBody"></div>
+      <div class="modal-actions">
+        <button id="closeDroneSpecsModal" type="button" class="secondary">Sluiten</button>
       </div>
     </div>
   </div>
@@ -285,7 +310,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="app.js?v=32"></script>
-  <script src="map.js?v=32"></script>
+  <script src="app.js?v=33"></script>
+  <script src="map.js?v=33"></script>
 </body>
 </html>

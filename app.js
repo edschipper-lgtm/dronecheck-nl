@@ -22,12 +22,93 @@ function droneImageFor(name) {
   return DRONE_IMAGES['DJI Mavic 4 Pro'];
 }
 
+
+const DRONE_SPECS = {
+  'DJI Mavic 4 Pro': {
+    klasse: 'C2',
+    gewicht: 'ca. 1.063 g (MTOM 1.085 g)',
+    vliegtijd: 'Max. 51 minuten (45 min zweeftijd)',
+    camera: 'Triple camera: 100 MP 4/3 CMOS Hasselblad (28 mm, f/2.0-f/11), 48 MP 1/1.3" Tele (70 mm), 50 MP 1/1.5" Tele (168 mm)',
+    video: 'Tot 6K/60fps & 4K/120fps (10-bit H.265)',
+    snelheid: 'Max. 25 m/s (Sport), windbestendig tot 12 m/s',
+    transmissie: 'O4+ (tot 15 km CE)'
+  },
+  'DJI Avata 360': {
+    klasse: 'C1',
+    gewicht: 'ca. 455 g',
+    vliegtijd: 'Max. ca. 22 min zweeftijd',
+    camera: 'Dual 1/1.1" CMOS 360°-sensors (64 MP per sensor, 30/120 MP 360°-foto)',
+    video: '360° tot 8K/60fps, 6K/60fps & 4K/100fps',
+    snelheid: 'Max. 18 m/s (Sport)',
+    transmissie: 'O4+ (Wi-Fi 6 download tot 100 MB/s)'
+  },
+  'DJI Mini 5 Pro': {
+    klasse: 'C0',
+    gewicht: 'ca. 249,9 g (standaard accu)',
+    vliegtijd: 'Max. 36 min (31 min zweeftijd)',
+    camera: '1" CMOS, 50 MP (24 mm eq., f/1.8)',
+    video: 'Tot 4K/120fps (10-bit D-Log M / HLG)',
+    snelheid: 'Max. 18 m/s, windbestendig tot 12 m/s',
+    transmissie: 'O4+ (Wi-Fi 6 tot 100 MB/s)'
+  },
+  'DJI Neo 2': {
+    klasse: 'C0',
+    gewicht: 'ca. 151 g',
+    vliegtijd: 'Max. ca. 19 minuten',
+    camera: 'Compacte gestabiliseerde camera-drone (C0)',
+    video: 'Gestabiliseerde video voor recreatief / vlogging gebruik',
+    snelheid: 'Compacte palm-launch drone',
+    transmissie: 'O4 / Wi-Fi bediening'
+  },
+  'DJI Neo': {
+    klasse: 'C0',
+    gewicht: 'ca. 135 g',
+    vliegtijd: 'Max. ca. 18 minuten',
+    camera: 'Ultralichte palm-launch camera-drone (C0)',
+    video: 'Gestabiliseerde video voor snelle opnames',
+    snelheid: 'Lichtgewicht voor dichtbij gebruik',
+    transmissie: 'Wi-Fi / O4 bediening'
+  }
+};
+
+function openDroneSpecsModal(drone) {
+  const modal = $('droneSpecsModal');
+  if (!modal || !drone) return;
+  const img = droneImageFor(drone.name);
+  const specs = DRONE_SPECS[drone.name] || null;
+  $('droneSpecsTitle').textContent = drone.name;
+  $('droneSpecsImg').src = img;
+  $('droneSpecsImg').alt = drone.name;
+
+  if (specs) {
+    $('droneSpecsBody').innerHTML = `<table class="specs-table">
+      <tr><th>EU C-klasse</th><td>${escapeHtml(drone.cls || specs.klasse)}</td></tr>
+      <tr><th>Gewicht</th><td>${escapeHtml(drone.weight ? drone.weight + ' g' : specs.gewicht)}</td></tr>
+      <tr><th>Vliegtijd</th><td>${escapeHtml(specs.vliegtijd)}</td></tr>
+      <tr><th>Camera</th><td>${escapeHtml(specs.camera)}</td></tr>
+      <tr><th>Video</th><td>${escapeHtml(specs.video)}</td></tr>
+      <tr><th>Snelheid / wind</th><td>${escapeHtml(specs.snelheid)}</td></tr>
+      <tr><th>Transmissie</th><td>${escapeHtml(specs.transmissie)}</td></tr>
+    </table>`;
+  } else {
+    $('droneSpecsBody').innerHTML = `<table class="specs-table">
+      <tr><th>EU C-klasse</th><td>${escapeHtml(drone.cls || 'Onbekend')}</td></tr>
+      <tr><th>Gewicht</th><td>${escapeHtml(drone.weight ? drone.weight + ' g' : 'Niet opgegeven')}</td></tr>
+      <tr><th>Details</th><td>Geen uitgebreide specificaties opgeslagen voor dit model.</td></tr>
+    </table>`;
+  }
+  modal.hidden = false;
+}
+
+$('closeDroneSpecsModal')?.addEventListener('click', () => { $('droneSpecsModal').hidden = true; });
+$('droneSpecsModal')?.addEventListener('click', e => { if (e.target === $('droneSpecsModal')) $('droneSpecsModal').hidden = true; });
+
 let drones;
 try { drones = JSON.parse(localStorage.getItem('dronecheck_drones') || 'null'); } catch {}
 if (!Array.isArray(drones) || !drones.length) {
   drones = [
     { name: 'DJI Mavic 4 Pro', cls: 'C2', weight: 1063 },
-    { name: 'DJI Avata 360', cls: 'C1', weight: 377 },
+    { name: 'DJI Avata 360', cls: 'C1', weight: 455 },
     { name: 'DJI Mini 5 Pro', cls: 'C0', weight: 249 },
     { name: 'DJI Neo 2', cls: 'C0', weight: 151 },
     { name: 'DJI Neo', cls: 'C0', weight: 135 }
@@ -169,6 +250,7 @@ function openCertEdit(id) {
   $('certEditTitle').textContent = '📄 Certificaat wijzigen';
   $('certNameInput').value = c.title || '';
   $('certNoteInput').value = c.note || '';
+  $('certExpiryInput').value = c.expiry || '';
   $('certFileInput').value = '';
   certEditModal.hidden = false;
 }
@@ -240,8 +322,15 @@ $('certFileInput')?.addEventListener('change', async () => {
 $('saveCertEditBtn').onclick = async () => {
   const c = certs.find(x => x.id === activeCertEditId);
   if (!c) return;
+  const exp = $('certExpiryInput').value.trim();
+  if (!exp) {
+    alert('Vul de verplichte einddatum / geldig tot in voor dit certificaat.');
+    $('certExpiryInput').focus();
+    return;
+  }
   c.title = $('certNameInput').value.trim() || c.title;
   c.note = $('certNoteInput').value.trim();
+  c.expiry = exp;
   const file = $('certFileInput').files?.[0];
   if (file) {
     c.fileName = file.name;
@@ -281,12 +370,14 @@ pdfModal.addEventListener('click', e => {
 function renderCerts() {
   const grid = $('certsGrid');
   if (!grid) return;
-  const cardsHtml = certs.map(c => {
+  const sortedCerts = [...certs].sort((a, b) => Number(Boolean(b.dataUrl)) - Number(Boolean(a.dataUrl)));
+  const cardsHtml = sortedCerts.map(c => {
     const hasPdf = Boolean(c.dataUrl);
     return `<div class="cert-card">
       <div class="cert-title">${escapeHtml(c.title)}</div>
       <div class="cert-meta">${escapeHtml(c.note || 'Geen opmerking')}</div>
-      <div class="cert-meta">${hasPdf ? '✅ PDF: ' + escapeHtml(c.fileName || 'bestand.pdf') + (c.updatedAt ? ' (' + escapeHtml(c.updatedAt) + ')' : '') : '⚠️ Nog geen PDF geüpload'}</div>
+      <div class="cert-meta">${c.expiry ? '📅 Geldig tot: <strong>' + escapeHtml(c.expiry) + '</strong>' : '⚠️ Einddatum verplicht'}</div>
+      <div class="cert-meta">${hasPdf ? '✅ PDF: ' + escapeHtml(c.fileName || 'bestand.pdf') : '⚠️ Nog geen PDF geüpload'}</div>
       <div class="cert-actions">
         ${hasPdf ? `<button type="button" data-cert-view="${escapeHtml(c.id)}">👁️ Bekijken</button>` : ''}
         <button type="button" class="secondary" data-cert-edit="${escapeHtml(c.id)}">✏️ Wijzigen / PDF</button>
@@ -343,16 +434,19 @@ function renderOwnedDroneTiles() {
     wrap.innerHTML = '<p class="muted">Geen drones in je bezit. Klik op "Toevoegen / verwijderen".</p>';
     return;
   }
-  wrap.innerHTML = drones.map(d => {
+  wrap.innerHTML = drones.map((d, i) => {
     const img = droneImageFor(d.name);
-    return `<article class="drone-tile" style="border-top-color:#1267bd;">
+    return `<article class="drone-tile clickable" data-drone-idx="${i}" style="border-top-color:#1267bd;" title="Klik voor eigenschappen">
       <div class="drone-photo-wrap">
         <img class="drone-photo" src="${escapeHtml(img)}" alt="${escapeHtml(d.name)}">
       </div>
       <div class="drone-name">${escapeHtml(d.name)}</div>
-      <div><span class="drone-class">${escapeHtml(d.cls || 'Onbekend')}</span>${d.weight ? ` <small>· ${escapeHtml(d.weight)} g</small>` : ''}</div>
+      <div><span class="drone-class">${escapeHtml(d.cls || 'Onbekend')}</span>${d.weight ? ` <small>· <strong>${escapeHtml(d.weight)} g</strong></small>` : ''}</div>
     </article>`;
   }).join('');
+  wrap.querySelectorAll('[data-drone-idx]').forEach(el => {
+    el.onclick = () => openDroneSpecsModal(drones[Number(el.dataset.droneIdx)]);
+  });
 }
 
 // Modal beheer
@@ -404,7 +498,7 @@ function renderDroneTiles(evaluation = null) {
         <img class="drone-photo" src="${escapeHtml(img)}" alt="${escapeHtml(d.name)}">
       </div>
       <div class="drone-name">${escapeHtml(d.name)}</div>
-      <div><span class="drone-class">${escapeHtml(d.cls || 'Onbekend')}</span></div>
+      <div><span class="drone-class">${escapeHtml(d.cls || 'Onbekend')}</span>${d.weight ? ` <small>· <strong>${escapeHtml(d.weight)} g</strong></small>` : ''}</div>
       <div class="tile-status">${dot} ${escapeHtml(labelText)}</div>
       <p class="tile-reason">${escapeHtml(reason)}</p>
     </article>`;
@@ -445,7 +539,8 @@ async function updateAddress() {
 }
 
 ['lat', 'lon'].forEach(id => $(id).addEventListener('change', () => { reset(); updateAddress(); }));
-['when', 'height'].forEach(id => $(id).addEventListener('change', reset));
+['when', 'height'].forEach(id => $(id).addEventListener('change', () => { if (id === 'height' && Number($('height').value) > 0) $('height').classList.remove('input-error'); reset(); }));
+$('height').addEventListener('input', () => { if (Number($('height').value) > 0) $('height').classList.remove('input-error'); });
 $('when').value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 function requestGpsLocation(silent = false) {
@@ -477,7 +572,7 @@ $('presetModel').onchange = () => {
   if (!val) return;
   $('name').value = val;
   if (val.includes('Mavic 4')) { $('class').value = 'C2'; $('weight').value = 1063; }
-  else if (val.includes('Avata 360')) { $('class').value = 'C1'; $('weight').value = 377; }
+  else if (val.includes('Avata 360')) { $('class').value = 'C1'; $('weight').value = 455; }
   else if (val.includes('Mini 5')) { $('class').value = 'C0'; $('weight').value = 249; }
   else if (val.includes('Neo 2')) { $('class').value = 'C0'; $('weight').value = 151; }
   else { $('class').value = 'C0'; $('weight').value = 135; }
@@ -666,8 +761,17 @@ function renderNotamStatus(lat, lon, whenVal) {
 
 $('check').onclick = async () => {
   const lat = +$('lat').value, lon = +$('lon').value, h = +$('height').value;
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || !$('height').value || !(h > 0) || !$('when').value) {
-    $('status').textContent = 'Vul eerst een geldige locatie, datum, tijd en vlieghoogte (m) in.';
+  const heightEl = $('height');
+  if (!heightEl.value || !(h > 0)) {
+    heightEl.classList.add('input-error');
+    heightEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    heightEl.focus({ preventScroll: true });
+    $('status').textContent = 'Vul eerst een verplichte vlieghoogte (m) in.';
+    return;
+  }
+  heightEl.classList.remove('input-error');
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || !$('when').value) {
+    $('status').textContent = 'Vul eerst een geldige locatie, datum en tijd in.';
     return;
   }
   $('check').disabled = true;

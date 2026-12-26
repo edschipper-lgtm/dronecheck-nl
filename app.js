@@ -306,7 +306,7 @@ function renderDroneTiles(evaluation = null) {
   const res = $('results');
   if (!res) return;
   if (!drones.length) {
-    res.innerHTML = '<p class="muted">Voeg eerst een drone toe via "Mijn Drone's".</p>';
+    res.innerHTML = '<p class="muted">Voeg eerst een drone toe via "Mijn Drone\'s".</p>';
     return;
   }
   res.innerHTML = drones.map(d => {

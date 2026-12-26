@@ -769,6 +769,8 @@ async function checkInfrastructure(lat, lon, radiusMeters) {
   const highways = elements.filter(e => e.tags && /^(motorway|motorway_link|trunk|trunk_link)$/.test(e.tags.highway || ''));
   const railways = elements.filter(e => e.tags && e.tags.railway === 'rail');
   return { highways, railways, radius: r };
+
+  } catch (err) { console.warn('renderZonesMap fallback:', err); }
 }
 
 let zonesMapInstance = null;
@@ -845,6 +847,7 @@ function applyZoneRisksToDroneCards(riskInfo) {
 }
 
 function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
+  try {
   const wrap = $('zonesMapWrap');
   if (!wrap || !window.L) return;
 
@@ -864,7 +867,12 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
     zonesLayerGroup = L.layerGroup().addTo(zonesMapInstance);
   }
 
-  zonesLayerGroup.clearLayers();
+  try {
+    zonesLayerGroup.clearLayers();
+  } catch (_) {
+    try { zonesMapInstance.removeLayer(zonesLayerGroup); } catch (__) {}
+    zonesLayerGroup = L.layerGroup().addTo(zonesMapInstance);
+  }
   if (zonesMapInstance && !zonesMapInstance.getPane('n2kOverlayPane')) {
     const pane = zonesMapInstance.createPane('n2kOverlayPane');
     pane.style.zIndex = '430';

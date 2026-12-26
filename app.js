@@ -1271,9 +1271,19 @@ $('check').onclick = async () => {
       ? 'Controle afgerond: geen bekende luchtruimoverlap in opgehaalde lagen.'
       : 'Controle afgerond met waarschuwingen of controlepunten.';
     const extRisk = evaluateExternalZoneRisks(lat, lon, radiusVal);
-    if (extRisk.hasRisk) {
-      applyZoneRisksToDroneCards(extRisk);
-      $('status').textContent = 'Controle afgerond: militair gebied of vliegveld gedetecteerd (GoDrone/NOTAM is leidend).';
+    const hasAirspaceHit = Array.isArray(relevant) && relevant.length > 0;
+    if (extRisk.hasRisk || hasAirspaceHit) {
+      const mergedRisk = {
+        hasMil: extRisk.hasMil,
+        hasAir: extRisk.hasAir || hasAirspaceHit,
+        milNames: extRisk.milNames,
+        airNames: extRisk.airNames.length ? extRisk.airNames : (relevant || []).map(x => x.p?.Name || x.p?.Designator || x.label).filter(Boolean),
+        hasRisk: true
+      };
+      applyZoneRisksToDroneCards(mergedRisk);
+      $('status').textContent = extRisk.hasMil
+        ? 'Controle afgerond: militair gebied of vliegveld gedetecteerd (GoDrone/NOTAM is leidend).'
+        : 'Controle afgerond: luchtvaartgebied / vliegveldzone gedetecteerd (GoDrone/NOTAM is leidend).';
     }
     const zCard = $('zonesMapCard');
     if (zCard) {

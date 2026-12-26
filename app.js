@@ -1006,6 +1006,8 @@ async function checkNatura2000(lat, lon, radiusMeters) {
       way["landuse"="military"](around:${r},${lat},${lon});
       way["military"](around:${r},${lat},${lon});
       relation["military"](around:${r},${lat},${lon});
+      way["aeroway"~"^(aerodrome|helipad)$"](around:${r},${lat},${lon});
+      relation["aeroway"~"^(aerodrome|helipad)$"](around:${r},${lat},${lon});
     );out tags center geom;`;
     const resp = await fetch('https://overpass-api.de/api/interpreter', {
       method: 'POST',

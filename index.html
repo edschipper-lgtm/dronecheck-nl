@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 4.9</title>
+  <title>DroneCheck NL 5.0</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -119,11 +119,33 @@
       .ext-check-btn { width: 100%; flex: 1 1 auto; text-align: center; }
       .card { padding: 14px; }
     }
+
+    #zonesMapCard.danger-border {
+      border: 3px solid #d32f2f !important;
+      box-shadow: 0 0 0 2px rgba(211, 47, 47, 0.25), 0 8px 24px rgba(211, 47, 47, 0.12) !important;
+    }
+    @media (max-width: 640px) {
+      #when, #alt {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-height: 44px;
+        box-sizing: border-box !important;
+      }
+      label[for="when"], label[for="alt"] {
+        display: block;
+        margin-bottom: 4px;
+      }
+      .grid > div, .row > div, .form-grid > div, .two-col > div {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+      }
+    }
   </style>
 </head>
 <body>
   <header>
-    <h1>🚁 DroneCheck NL 4.9</h1>
+    <h1>🚁 DroneCheck NL 5.0</h1>
     <p>In één oogopslag: vliegen of niet?</p>
   </header>
 
@@ -375,8 +397,8 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="app.js?v=49"></script>
-  <script src="map.js?v=49"></script>
+  <script src="app.js?v=50"></script>
+  <script src="map.js?v=50"></script>
   <div id="extMapModal" class="ext-modal" hidden role="dialog" aria-modal="true" aria-labelledby="extMapModalTitle">
     <div class="ext-modal-card">
       <div class="ext-modal-head">

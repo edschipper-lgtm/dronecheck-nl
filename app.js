@@ -536,7 +536,7 @@ function reset() {
   const nb = $('notamBox'); if (nb) { nb.hidden = true; nb.innerHTML = ''; }
   renderNatura2000(null);
   const zw = $('zonesMapWrap'); if (zw) zw.hidden = true;
-  const zc = $('zonesMapCard'); if (zc) zc.hidden = true;
+  const zc = $('zonesMapCard'); if (zc) { zc.hidden = true; zc.classList.remove('danger-border'); }
 }
 
 let addrTimer = null;
@@ -1149,6 +1149,15 @@ $('check').onclick = async () => {
     $('status').textContent = evaluation.state === 'green'
       ? 'Controle afgerond: geen bekende luchtruimoverlap in opgehaalde lagen.'
       : 'Controle afgerond met waarschuwingen of controlepunten.';
+    const zCard = $('zonesMapCard');
+    if (zCard) {
+      const hasRedDrone = Boolean($('results')?.querySelector('.drone-card.bad, .drone-card.red, .status.bad, .status.red')) || (relevant && relevant.length > 0);
+      zCard.classList.toggle('danger-border', hasRedDrone);
+      zCard.hidden = false;
+      setTimeout(() => {
+        zCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 150);
+    }
   } catch (e) {
     $('status').textContent = 'Controle mislukt: ' + e.message;
     renderDroneTiles({ state: 'orange', icon: '🟠', labelText: 'FOUT BIJ OPHALEN', reason: 'Geen betrouwbaar resultaat.' });

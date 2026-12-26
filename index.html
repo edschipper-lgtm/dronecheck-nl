@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 4.8</title>
+  <title>DroneCheck NL 4.9</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -39,7 +39,7 @@
     .zones-map-wrap { margin-top: 12px; border: 1px solid #d7e0e8; border-radius: 12px; padding: 12px; background: #f8fafc; }
     #zonesMap { height: 320px; border-radius: 10px; margin-top: 8px; border: 1px solid #bdcad8; }
     .ext-modal { position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.65); display: flex; align-items: center; justify-content: center; padding: 12px; }
-    .ext-modal[hidden] { display: none; }
+    .ext-modal[hidden] { display: none !important; }
     .ext-modal-card { background: #fff; border-radius: 14px; width: min(1100px, 100%); height: min(88vh, 860px); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.35); }
     .ext-modal-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; background: #f1f5f9; border-bottom: 1px solid #cbd5e1; }
     .ext-modal-title { font-weight: 700; font-size: 15px; color: #0f172a; }
@@ -123,7 +123,7 @@
 </head>
 <body>
   <header>
-    <h1>🚁 DroneCheck NL 4.8</h1>
+    <h1>🚁 DroneCheck NL 4.9</h1>
     <p>In één oogopslag: vliegen of niet?</p>
   </header>
 
@@ -375,8 +375,8 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="app.js?v=48"></script>
-  <script src="map.js?v=48"></script>
+  <script src="app.js?v=49"></script>
+  <script src="map.js?v=49"></script>
   <div id="extMapModal" class="ext-modal" hidden role="dialog" aria-modal="true" aria-labelledby="extMapModalTitle">
     <div class="ext-modal-card">
       <div class="ext-modal-head">

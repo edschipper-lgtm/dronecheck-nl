@@ -1175,6 +1175,49 @@ function getExternalMapUrls() {
   };
 }
 
+function showCopyFeedback(text, copiedOk) {
+  const btn = $('extCopyCoordsBtn');
+  const note = $('extMapModalNote');
+  if (btn) {
+    btn.textContent = copiedOk ? '✅ Gekopieerd!' : '📋 Kopieer coördinaten';
+    setTimeout(() => { btn.textContent = '📋 Kopieer coördinaten'; }, 2200);
+  }
+  if (note) {
+    const base = note.dataset.baseText || note.textContent || '';
+    note.textContent = copiedOk
+      ? `✅ Gekopieerd naar klembord: ${text} — plak dit in de zoekbalk van de kaart.`
+      : `Kopieer handmatig: ${text}`;
+    clearTimeout(window.__extNoteTimer);
+    window.__extNoteTimer = setTimeout(() => {
+      if (note.dataset.baseText) note.textContent = note.dataset.baseText;
+    }, 3000);
+  }
+}
+
+async function copyCoordinatesText(text) {
+  if (!text) return false;
+  try {
+    if (navigator.clipboard && window.isSecureContext && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (_) {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return Boolean(ok);
+  } catch (_) {
+    return false;
+  }
+}
+
 function updateExternalMapLinks() {
   const u = getExternalMapUrls();
   const gBtn = $('godroneLink');
@@ -1184,7 +1227,7 @@ function updateExternalMapLinks() {
   if (aBtn) aBtn.title = `Open Aeret in pop-up (GPS: ${u.latStr}, ${u.lonStr})`;
 }
 
-function openExternalMapModal(kind) {
+async function openExternalMapModal(kind) {
   const modal = $('extMapModal');
   const title = $('extMapModalTitle');
   const note = $('extMapModalNote');
@@ -1194,45 +1237,71 @@ function openExternalMapModal(kind) {
 
   const u = getExternalMapUrls();
   const coordsText = u.valid ? `${u.latStr}, ${u.lonStr}` : '';
+  let copiedOk = false;
+  if (coordsText) {
+    copiedOk = await copyCoordinatesText(coordsText);
+  }
+
   if (kind === 'godrone') {
     if (title) title.textContent = `GoDrone luchtruimkaart (${coordsText || 'geen GPS'})`;
-    if (note) note.textContent = 'GoDrone wordt direct geopend op jouw GPS-locatie. Wordt de kaart niet geladen door browserbeveiliging? Gebruik dan "↗ Open apart".';
+    const baseText = coordsText
+      ? `Coördinaten (${coordsText}) ${copiedOk ? 'automatisch gekopieerd' : 'klaar om te kopiëren'}. GoDrone opent op jouw GPS-locatie.`
+      : 'GoDrone wordt geopend.';
+    if (note) { note.dataset.baseText = baseText; note.textContent = baseText; }
     frame.src = u.godrone;
     if (newTab) newTab.href = u.godrone;
   } else {
     if (title) title.textContent = `Aeret Kaartviewer (${coordsText || 'geen GPS'})`;
-    if (note) note.textContent = coordsText
-      ? `Plak "${coordsText}" in de zoekbalk ("RD of Lat Lon") en kies "Coördinaat" om direct in te zoomen. (De coördinaten zijn al gekopieerd naar je klembord indien toegestaan.)`
+    const baseText = coordsText
+      ? `Coördinaten (${coordsText}) ${copiedOk ? 'automatisch gekopieerd' : 'klaar om te kopiëren'}. Plak in "RD of Lat Lon" en kies "Coördinaat".`
       : 'Gebruik de zoekbalk ("RD of Lat Lon") en kies "Coördinaat".';
-    if (coordsText && navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(coordsText).catch(() => {});
-    }
+    if (note) { note.dataset.baseText = baseText; note.textContent = baseText; }
     frame.src = u.aeret;
     if (newTab) newTab.href = u.aeret;
   }
   modal.hidden = false;
+  if (coordsText) showCopyFeedback(coordsText, copiedOk);
 }
 
 function closeExternalMapModal() {
   const modal = $('extMapModal');
   const frame = $('extMapFrame');
-  if (modal) modal.hidden = true;
   if (frame) frame.src = 'about:blank';
+  if (modal) {
+    modal.hidden = true;
+    modal.setAttribute('hidden', '');
+  }
 }
 
-$('godroneLink')?.addEventListener('click', () => openExternalMapModal('godrone'));
-$('aeretLink')?.addEventListener('click', () => openExternalMapModal('aeret'));
-$('extCloseModalBtn')?.addEventListener('click', closeExternalMapModal);
-$('extMapModal')?.addEventListener('click', e => { if (e.target === $('extMapModal')) closeExternalMapModal(); });
-$('extCopyCoordsBtn')?.addEventListener('click', () => {
-  const u = getExternalMapUrls();
-  if (!u.valid) return;
-  const txt = `${u.latStr}, ${u.lonStr}`;
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(txt).then(() => {
-      const btn = $('extCopyCoordsBtn');
-      if (btn) { btn.textContent = '✅ Gekopieerd!'; setTimeout(() => { btn.textContent = '📋 Kopieer coördinaten'; }, 1500); }
-    }).catch(() => {});
+document.addEventListener('click', async (e) => {
+  const target = e.target instanceof Element ? e.target : null;
+  if (!target) return;
+  if (target.closest('#godroneLink')) {
+    e.preventDefault();
+    await openExternalMapModal('godrone');
+    return;
+  }
+  if (target.closest('#aeretLink')) {
+    e.preventDefault();
+    await openExternalMapModal('aeret');
+    return;
+  }
+  if (target.closest('#extCloseModalBtn')) {
+    e.preventDefault();
+    closeExternalMapModal();
+    return;
+  }
+  if (target.id === 'extMapModal') {
+    closeExternalMapModal();
+    return;
+  }
+  if (target.closest('#extCopyCoordsBtn')) {
+    e.preventDefault();
+    const u = getExternalMapUrls();
+    if (!u.valid) return;
+    const txt = `${u.latStr}, ${u.lonStr}`;
+    const ok = await copyCoordinatesText(txt);
+    showCopyFeedback(txt, ok);
   }
 });
 

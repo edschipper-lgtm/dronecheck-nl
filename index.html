@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 6.7</title>
+  <title>DroneCheck NL 6.8</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -153,11 +153,16 @@
     .disclaimer-check.input-error { border-color: #c62828 !important; background: #fff4f4 !important; color: #9b1c1c; box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.18); }
     .disclaimer-body p { margin: 0 0 10px; font-size: 14px; line-height: 1.5; color: #18344c; }
     .disclaimer-body ul { margin: 6px 0 12px 20px; padding: 0; font-size: 14px; line-height: 1.5; color: #18344c; }
+
+    .daylight-box { background: #fff9ec; border: 1px solid #f0d28a; border-left: 6px solid #d97706; border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-size: 14px; color: #18344c; }
+    .daylight-box.ok { background: #eef9f2; border-color: #b7e4c7; border-left-color: #198a44; }
+    .daylight-box.night { background: #fef2f2; border-color: #fecaca; border-left-color: #c62828; }
+    .daylight-box strong { display: block; margin-bottom: 4px; }
   </style>
 </head>
 <body>
   <header>
-    <h1>🚁 DroneCheck NL 6.7</h1>
+    <h1>🚁 DroneCheck NL 6.8</h1>
     <p>In één oogopslag: vliegen of niet?</p>
   </header>
 
@@ -244,6 +249,7 @@
       <div id="infraWarning" class="infra-box" hidden></div>
       <div id="notamBox" class="notam-box" hidden></div>
       <div id="n2kBox" class="n2k-box" hidden></div>
+      <div id="daylightBox" class="daylight-box" hidden></div>
 
       <p class="muted">🟢 Geen bekende overlap (check NOTAMs / CTR Zone 3) · 🔴 Bevestigd/mogelijk niet toegestaan · 🟠 Onvolledige controle.</p>
     </section>

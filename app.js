@@ -536,6 +536,7 @@ function reset() {
   const nb = $('notamBox'); if (nb) { nb.hidden = true; nb.innerHTML = ''; }
   renderNatura2000(null);
   const zw = $('zonesMapWrap'); if (zw) zw.hidden = true;
+  const dl = $('daylightBox'); if (dl) { dl.hidden = true; dl.innerHTML = ''; }
   const zc = $('zonesMapCard'); if (zc) { zc.hidden = true; zc.classList.remove('danger-border', 'warn-border'); }
 }
 
@@ -1239,6 +1240,115 @@ function renderNatura2000(res) {
     Gevonden gebied(en): <strong>${escapeHtml(res.names.slice(0, 6).join(', '))}</strong>. Houd rekening met rustperiodes, verstoring van dieren en lokale regels. De officiële PDOK Natura 2000-kaartlaag staat ook op de resultaatkaart.`;
 }
 
+
+function computeLocalSolarTimes(lat, lon, dateObj) {
+  const rad = Math.PI / 180;
+  const deg = 180 / Math.PI;
+  const startOfYear = new Date(dateObj.getFullYear(), 0, 0);
+  const dayOfYear = Math.floor((dateObj - startOfYear) / 86400000);
+
+  const calcEvent = isSunrise => {
+    const lngHour = lon / 15;
+    const t = dayOfYear + ((isSunrise ? 6 : 18) - lngHour) / 24;
+    const M = (0.9856 * t) - 3.289;
+    let L = M + (1.916 * Math.sin(M * rad)) + (0.020 * Math.sin(2 * M * rad)) + 282.634;
+    L = ((L % 360) + 360) % 360;
+    let RA = deg * Math.atan(0.91764 * Math.tan(L * rad));
+    RA = ((RA % 360) + 360) % 360;
+    const Lquadrant = Math.floor(L / 90) * 90;
+    const RAquadrant = Math.floor(RA / 90) * 90;
+    RA = (RA + (Lquadrant - RAquadrant)) / 15;
+
+    const sinDec = 0.39782 * Math.sin(L * rad);
+    const cosDec = Math.cos(Math.asin(sinDec));
+    const cosH = (Math.cos(90.833 * rad) - (sinDec * Math.sin(lat * rad))) / (cosDec * Math.cos(lat * rad));
+    if (cosH > 1 || cosH < -1) return null;
+    const H = (isSunrise ? (360 - deg * Math.acos(cosH)) : (deg * Math.acos(cosH))) / 15;
+    const T = H + RA - (0.06571 * t) - 6.622;
+    let UT = ((T - lngHour) % 24 + 24) % 24;
+    const offsetHours = -dateObj.getTimezoneOffset() / 60;
+    let localHours = ((UT + offsetHours) % 24 + 24) % 24;
+    const res = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+    const totalMinutes = Math.round(localHours * 60);
+    res.setHours(Math.floor(totalMinutes / 60), totalMinutes % 60, 0, 0);
+    return res;
+  };
+
+  return {
+    sunrise: calcEvent(true),
+    sunset: calcEvent(false)
+  };
+}
+
+function formatHHMM(d) {
+  if (!(d instanceof Date) || Number.isNaN(d.getTime())) return '--:--';
+  return d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+}
+
+async function fetchDaylightWindow(lat, lon, whenStr) {
+  const chosen = whenStr ? new Date(whenStr) : new Date();
+  const baseDate = Number.isNaN(chosen.getTime()) ? new Date() : chosen;
+  const isoDate = `${baseDate.getFullYear()}-${String(baseDate.getMonth() + 1).padStart(2, '0')}-${String(baseDate.getDate()).padStart(2, '0')}`;
+
+  let sunrise = null;
+  let sunset = null;
+  let source = 'berekening (GPS)';
+
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=sunrise,sunset&timezone=auto&start_date=${isoDate}&end_date=${isoDate}`;
+    const r = await fetch(url, { cache: 'no-store' });
+    if (r.ok) {
+      const d = await r.json();
+      const sr = d?.daily?.sunrise?.[0];
+      const ss = d?.daily?.sunset?.[0];
+      if (sr && ss) {
+        sunrise = new Date(sr);
+        sunset = new Date(ss);
+        source = 'Open-Meteo (GPS)';
+      }
+    }
+  } catch (_) {}
+
+  if (!sunrise || !sunset || Number.isNaN(sunrise.getTime()) || Number.isNaN(sunset.getTime())) {
+    const calc = computeLocalSolarTimes(lat, lon, baseDate);
+    sunrise = calc.sunrise;
+    sunset = calc.sunset;
+    source = 'astronomische berekening (GPS)';
+  }
+
+  const earliest = sunrise ? new Date(sunrise.getTime() - 15 * 60000) : null;
+  const latest = sunset ? new Date(sunset.getTime() + 15 * 60000) : null;
+  const inWindow = Boolean(earliest && latest && baseDate >= earliest && baseDate <= latest);
+
+  return { chosen: baseDate, sunrise, sunset, earliest, latest, inWindow, source };
+}
+
+function renderDaylightBox(info) {
+  const box = $('daylightBox');
+  if (!box) return;
+  if (!info || !info.sunrise || !info.sunset) {
+    box.hidden = true;
+    box.innerHTML = '';
+    return;
+  }
+  box.hidden = false;
+  const srTxt = formatHHMM(info.sunrise);
+  const ssTxt = formatHHMM(info.sunset);
+  const minTxt = formatHHMM(info.earliest);
+  const maxTxt = formatHHMM(info.latest);
+  const chosenTxt = info.chosen.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+
+  if (info.inWindow) {
+    box.className = 'daylight-box ok';
+    box.innerHTML = `<strong>☀️ Daglichtvenster (OK): ${escapeHtml(minTxt)} – ${escapeHtml(maxTxt)}</strong>
+      Gekozen tijd <b>${escapeHtml(chosenTxt)}</b> valt binnen 15 min voor zonsopgang (<b>${escapeHtml(srTxt)}</b>) en 15 min na zonsondergang (<b>${escapeHtml(ssTxt)}</b>) · bron: ${escapeHtml(info.source)}.`;
+  } else {
+    box.className = 'daylight-box night';
+    box.innerHTML = `<strong>🌙 Buiten daglichtvenster: vliegen niet toegestaan in dit venster</strong>
+      Gekozen tijd <b>${escapeHtml(chosenTxt)}</b> valt buiten het venster <b>${escapeHtml(minTxt)} – ${escapeHtml(maxTxt)}</b> (zonsopgang <b>${escapeHtml(srTxt)}</b> · zonsondergang <b>${escapeHtml(ssTxt)}</b> · bron: ${escapeHtml(info.source)}). Voor nachtvluchten gelden aparte voorwaarden/ontheffingen.`;
+  }
+}
+
 $('check').onclick = async () => {
   const lat = +$('lat').value, lon = +$('lon').value, h = +$('height').value;
   const heightEl = $('height');
@@ -1314,6 +1424,9 @@ $('check').onclick = async () => {
       reason: 'Geen directe hoogte-overlap in de opgehaalde LVNL-lagen. Check altijd NOTAMs.'
     };
 
+    const daylightInfo = await fetchDaylightWindow(lat, lon, $('when')?.value);
+    renderDaylightBox(daylightInfo);
+
     if (failed > 0 || unknown.length > 0) {
       evaluation = {
         state: 'orange',
@@ -1343,6 +1456,16 @@ $('check').onclick = async () => {
 
     if (higher.length) evaluation.reason += ` ${higher.length} hogere laag/lagen liggen boven je vlucht.`;
 
+    if (daylightInfo && daylightInfo.sunrise && daylightInfo.sunset && !daylightInfo.inWindow) {
+      const minTxt = formatHHMM(daylightInfo.earliest);
+      const maxTxt = formatHHMM(daylightInfo.latest);
+      evaluation = {
+        state: 'red',
+        icon: '🌙',
+        labelText: 'BUITEN DAGLICHTVENSTER',
+        reason: `Gekozen tijd valt buiten ${minTxt}–${maxTxt} (15 min voor zonsopgang t/m 15 min na zonsondergang).`
+      };
+    }
     renderDroneTiles(evaluation);
 
     $('details').innerHTML =

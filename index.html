@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 7.6</title>
+  <title>DroneCheck NL 7.7</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -169,19 +169,22 @@
     .daylight-box.night { background: #fef2f2; border-color: #fecaca; border-left-color: #c62828; }
     .daylight-box strong { display: block; margin-bottom: 4px; }
 
-    .datetime-compact { display: flex; flex-direction: column; gap: 10px; max-width: 360px; margin-bottom: 10px; }
-    .datetime-row { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; align-items: end; }
-    .time-wheels { display: grid; grid-template-columns: 1fr auto 1fr; gap: 4px; align-items: center; }
-    .time-wheels select { padding: 10px 6px; text-align: center; font-variant-numeric: tabular-nums; }
-    .time-sep { font-weight: 800; color: #18344c; font-size: 16px; }
-    .height-full { width: 100%; }
+    .datetime-compact { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 420px; margin-bottom: 10px; }
+    .datetime-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 10px; align-items: end; width: 100%; }
+    .datetime-row > label { display: flex; flex-direction: column; gap: 5px; min-width: 0; margin: 0; }
+    .datetime-row input[type="date"] { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; height: 44px; -webkit-appearance: none; appearance: none; padding: 0 10px; line-height: 44px; margin: 0; }
+    .time-wheels { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 4px; align-items: center; width: 100%; min-width: 0; }
+    .time-wheels select { width: 100%; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 6px; text-align: center; font-variant-numeric: tabular-nums; margin: 0; }
+    .time-sep { font-weight: 800; color: #18344c; font-size: 16px; line-height: 1; }
+    .height-full { display: flex; flex-direction: column; gap: 5px; width: 100%; margin: 0; }
+    .height-full select { width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px; margin: 0; }
   </style>
 </head>
 <body>
   <header>
     <div class="header-inner">
       <div class="header-text">
-        <h1>🚁 DroneCheck NL 7.6</h1>
+        <h1>🚁 DroneCheck NL 7.7</h1>
         <p>In één oogopslag: vliegen of niet?</p>
         <p class="header-powered">Powered by Ed Schipper fotografie &amp; Aerials</p>
       </div>
@@ -227,15 +230,9 @@
         </div>
         <input id="when" type="hidden">
         <label class="height-full">Maximale hoogte boven grond (m)
-          <input id="height" type="number" min="5" max="120" step="5" list="heightSteps5" value="" placeholder="Kies (5 t/m 120 m)" required>
-          <datalist id="heightSteps5">
-            <option value="5"></option><option value="10"></option><option value="15"></option><option value="20"></option>
-            <option value="25"></option><option value="30"></option><option value="35"></option><option value="40"></option>
-            <option value="45"></option><option value="50"></option><option value="55"></option><option value="60"></option>
-            <option value="65"></option><option value="70"></option><option value="75"></option><option value="80"></option>
-            <option value="85"></option><option value="90"></option><option value="95"></option><option value="100"></option>
-            <option value="105"></option><option value="110"></option><option value="115"></option><option value="120"></option>
-          </datalist>
+          <select id="height" required aria-label="Maximale hoogte boven grond in stappen van 5 meter">
+            <option value="">Kies hoogte (5 t/m 120 m)</option><option value="5">5 m</option><option value="10">10 m</option><option value="15">15 m</option><option value="20">20 m</option><option value="25">25 m</option><option value="30">30 m</option><option value="35">35 m</option><option value="40">40 m</option><option value="45">45 m</option><option value="50">50 m</option><option value="55">55 m</option><option value="60">60 m</option><option value="65">65 m</option><option value="70">70 m</option><option value="75">75 m</option><option value="80">80 m</option><option value="85">85 m</option><option value="90">90 m</option><option value="95">95 m</option><option value="100">100 m</option><option value="105">105 m</option><option value="110">110 m</option><option value="115">115 m</option><option value="120">120 m</option>
+          </select>
         </label>
       </div>
 

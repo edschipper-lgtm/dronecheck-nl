@@ -1169,11 +1169,11 @@ function updateExternalMapLinks() {
   const latStr = lat.toFixed(6);
   const lonStr = lon.toFixed(6);
   if (gLink) {
-    gLink.href = `https://godrone.nl/?lat=${encodeURIComponent(latStr)}&lon=${encodeURIComponent(lonStr)}`;
+    gLink.href = `https://map.godrone.nl/#loc=${encodeURIComponent(latStr)},${encodeURIComponent(lonStr)},13`;
     gLink.title = `Open GoDrone (GPS: ${latStr}, ${lonStr})`;
   }
   if (aLink) {
-    aLink.href = `https://app.aeret.io/#map=14/${encodeURIComponent(latStr)}/${encodeURIComponent(lonStr)}`;
+    aLink.href = `https://aeret.kaartviewer.nl/?@dpf_basic`;
     aLink.title = `Open Aeret (GPS: ${latStr}, ${lonStr})`;
   }
 }

@@ -935,10 +935,10 @@ $('check').onclick = async () => {
     }
     renderInfraWarning(infraResult);
     renderNotamStatus(lat, lon, $('when')?.value);
-    renderZonesMap(lat, lon, radiusVal, relevant, infraResult);
 
     const evaluated = found.map(x => ({ ...x, assessment: assess(x.p, h, elevation) }));
     const relevant = evaluated.filter(x => x.assessment.status === 'relevant');
+    renderZonesMap(lat, lon, radiusVal, relevant, infraResult);
     const unknown = evaluated.filter(x => x.assessment.status === 'unknown');
     const higher = evaluated.filter(x => x.assessment.status === 'higher');
 

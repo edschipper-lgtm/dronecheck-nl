@@ -1501,39 +1501,63 @@ document.addEventListener('click', async (e) => {
 setTimeout(updateExternalMapLinks, 200);
 
 
-const disclaimerModal = $('disclaimerModal');
-$('disclaimerBtn')?.addEventListener('click', () => {
-  if (disclaimerModal) disclaimerModal.hidden = false;
-});
-$('closeDisclaimerModalBtn')?.addEventListener('click', () => {
-  if (disclaimerModal) disclaimerModal.hidden = true;
-});
-$('acceptDisclaimerModalBtn')?.addEventListener('click', () => {
-  const cb = $('disclaimerAccept');
-  const wrap = $('disclaimerCheckWrap');
+function closeDisclaimerModal() {
+  const m = document.getElementById('disclaimerModal');
+  if (m) {
+    m.hidden = true;
+    m.setAttribute('hidden', '');
+    m.style.display = 'none';
+  }
+}
+
+function openDisclaimerModal() {
+  const m = document.getElementById('disclaimerModal');
+  if (m) {
+    m.hidden = false;
+    m.removeAttribute('hidden');
+    m.style.display = 'flex';
+  }
+}
+
+function acceptDisclaimerAndCheck() {
+  const cb = document.getElementById('disclaimerAccept');
+  const wrap = document.getElementById('disclaimerCheckWrap');
   if (cb) {
     cb.checked = true;
-    cb.dispatchEvent(new Event('change'));
+    cb.dispatchEvent(new Event('change', { bubbles: true }));
   }
   if (wrap) wrap.classList.remove('input-error');
-  if (disclaimerModal) disclaimerModal.hidden = true;
-});
-disclaimerModal?.addEventListener('click', e => {
-  if (e.target === disclaimerModal) disclaimerModal.hidden = true;
-});
-$('disclaimerAccept')?.addEventListener('change', () => {
-  const cb = $('disclaimerAccept');
-  const wrap = $('disclaimerCheckWrap');
-  if (cb && cb.checked && wrap) wrap.classList.remove('input-error');
-});
-
+  closeDisclaimerModal();
+}
 
 document.addEventListener('click', e => {
   const t = e.target instanceof Element ? e.target : null;
   if (!t) return;
   if (t.closest('#disclaimerBtn')) {
     e.preventDefault();
-    const m = $('disclaimerModal');
-    if (m) { m.hidden = false; m.removeAttribute('hidden'); }
+    openDisclaimerModal();
+    return;
   }
+  if (t.closest('#closeDisclaimerModalBtn')) {
+    e.preventDefault();
+    e.stopPropagation();
+    closeDisclaimerModal();
+    return;
+  }
+  if (t.closest('#acceptDisclaimerModalBtn')) {
+    e.preventDefault();
+    e.stopPropagation();
+    acceptDisclaimerAndCheck();
+    return;
+  }
+  if (t.id === 'disclaimerModal') {
+    closeDisclaimerModal();
+  }
+}, true);
+
+document.getElementById('disclaimerAccept')?.addEventListener('change', () => {
+  const cb = document.getElementById('disclaimerAccept');
+  const wrap = document.getElementById('disclaimerCheckWrap');
+  if (cb && cb.checked && wrap) wrap.classList.remove('input-error');
 });
+

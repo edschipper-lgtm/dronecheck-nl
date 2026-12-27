@@ -607,18 +607,11 @@ function requestGpsLocation(silent = false) {
     $('lon').dispatchEvent(new Event('change', { bubbles: true }));
     reset();
     updateAddress();
-    // Forceer centreren/inzoomen van de bovenste kaart op de nieuwe GPS-positie en cirkel
-    if (window.map && typeof window.map.setView === 'function') {
-      try {
-        if (window.searchCircle && typeof window.searchCircle.getBounds === 'function') {
-          window.map.fitBounds(window.searchCircle.getBounds(), { padding: [16, 16] });
-        } else {
-          window.map.setView([lat, lon], 14);
-        }
-      } catch (_) {}
+    // Forceer direct centreren/inzoomen van de bovenste kaart via droneMapCenter + #fit
+    if (typeof window.droneMapCenter === 'function') {
+      window.droneMapCenter(lat, lon);
     }
-    const fitBtn = $('fitCircle') || document.querySelector('button[id*="fit" i], button[id*="circle" i]') ||
-      Array.from(document.querySelectorAll('button')).find(b => /toon hele cirkel/i.test(b.textContent || ''));
+    const fitBtn = $('fit') || Array.from(document.querySelectorAll('button')).find(b => /toon hele cirkel/i.test(b.textContent || ''));
     if (fitBtn) {
       setTimeout(() => fitBtn.click(), 60);
     }

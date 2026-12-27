@@ -597,11 +597,31 @@ function requestGpsLocation(silent = false) {
     return;
   }
   navigator.geolocation.getCurrentPosition(p => {
-    $('lat').value = p.coords.latitude.toFixed(6);
-    $('lon').value = p.coords.longitude.toFixed(6);
-    $('lat').dispatchEvent(new Event('change'));
+    const lat = p.coords.latitude;
+    const lon = p.coords.longitude;
+    $('lat').value = lat.toFixed(6);
+    $('lon').value = lon.toFixed(6);
+    $('lat').dispatchEvent(new Event('input', { bubbles: true }));
+    $('lon').dispatchEvent(new Event('input', { bubbles: true }));
+    $('lat').dispatchEvent(new Event('change', { bubbles: true }));
+    $('lon').dispatchEvent(new Event('change', { bubbles: true }));
     reset();
     updateAddress();
+    // Forceer centreren/inzoomen van de bovenste kaart op de nieuwe GPS-positie en cirkel
+    if (window.map && typeof window.map.setView === 'function') {
+      try {
+        if (window.searchCircle && typeof window.searchCircle.getBounds === 'function') {
+          window.map.fitBounds(window.searchCircle.getBounds(), { padding: [16, 16] });
+        } else {
+          window.map.setView([lat, lon], 14);
+        }
+      } catch (_) {}
+    }
+    const fitBtn = $('fitCircle') || document.querySelector('button[id*="fit" i], button[id*="circle" i]') ||
+      Array.from(document.querySelectorAll('button')).find(b => /toon hele cirkel/i.test(b.textContent || ''));
+    if (fitBtn) {
+      setTimeout(() => fitBtn.click(), 60);
+    }
   }, () => {
     if (!silent) alert('GPS-locatie niet beschikbaar. Kies handmatig een locatie.');
   }, { enableHighAccuracy: true, timeout: 8000 });

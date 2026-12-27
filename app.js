@@ -1708,8 +1708,9 @@ async function fetchAndRenderWeather4h(lat, lon, whenValue) {
       const resultsEl = $('results');
       if (!resultsEl || !slice.length) return;
       const h = Number($('height')?.value) || 0;
-      const layerWind = h >= 100 ? slice[0].wind120 : (h >= 50 ? slice[0].wind70 : slice[0].wind20);
+      const layerKey = h >= 100 ? 'wind120' : (h >= 50 ? 'wind70' : 'wind20');
       const layerLabel = h >= 100 ? '120m' : (h >= 50 ? '80m' : '10m');
+      const layerWind = Number(slice[0][layerKey] ?? 0);
       const windLimits = {
         'mavic 4 pro': 12.0,
         'avata 360': 10.7,
@@ -1717,29 +1718,39 @@ async function fetchAndRenderWeather4h(lat, lon, whenValue) {
         'neo 2': 10.7,
         'neo': 8.0
       };
-      resultsEl.querySelectorAll('.drone-tile, .drone-card, [data-drone-card]').forEach(tile => {
+      const cards = Array.from(resultsEl.children || []);
+      cards.forEach(tile => {
+        if (!tile || tile.nodeType !== 1) return;
         const text = (tile.textContent || '').toLowerCase();
         let limit = 10.7;
         for (const [k, v] of Object.entries(windLimits)) {
           if (text.includes(k)) { limit = v; break; }
         }
-        if (layerWind > limit) {
+        const effectiveWind = Math.max(layerWind, Number(slice[0].wind20 ?? 0));
+        const exceededByLayer = layerWind > limit;
+        const exceededBySurface = Number(slice[0].wind20 ?? 0) > limit;
+        if (exceededByLayer || exceededBySurface) {
+          const usedWind = exceededByLayer ? layerWind : Number(slice[0].wind20 ?? 0);
+          const usedLabel = exceededByLayer ? layerLabel : '10m';
           tile.classList.remove('green', 'orange', 'ok', 'warn', 'amber');
           tile.classList.add('red', 'bad', 'danger-border');
-          tile.style.borderColor = '#c62828';
-          tile.style.borderTopColor = '#c62828';
-          tile.style.backgroundColor = '#ffefef';
+          tile.style.setProperty('border', '2.5px solid #c62828', 'important');
+          tile.style.setProperty('background-color', '#ffefef', 'important');
+
           const statusEl = tile.querySelector('.tile-status, .status, .badge, .vliegstatus, [data-status]');
           if (statusEl) {
-            statusEl.textContent = `🔴 WIND TE HOOG (${layerLabel}: ${Number(layerWind).toFixed(1)} m/s)`;
-            statusEl.style.color = '#9b1c1c';
+            statusEl.textContent = `🔴 WIND TE HOOG (${usedLabel}: ${usedWind.toFixed(1)} m/s)`;
+            statusEl.style.setProperty('color', '#9b1c1c', 'important');
           }
-          const reasonEl = tile.querySelector('.tile-reason');
-          if (reasonEl && !reasonEl.dataset.windRiskAppended) {
-            reasonEl.dataset.windRiskAppended = '1';
-            reasonEl.textContent = (reasonEl.textContent ? reasonEl.textContent + ' ' : '') +
-              `Verwachte windsnelheid op ${layerLabel} (${Number(layerWind).toFixed(1)} m/s) is te hoog voor deze drone (max ca. ${limit} m/s).`;
+
+          let warnEl = tile.querySelector('.wind-limit-warning');
+          if (!warnEl) {
+            warnEl = document.createElement('div');
+            warnEl.className = 'wind-limit-warning';
+            warnEl.style.cssText = 'margin-top:8px;padding:6px 8px;border-radius:8px;background:#c62828;color:#ffffff;font-size:11.5px;font-weight:700;line-height:1.3;';
+            tile.appendChild(warnEl);
           }
+          warnEl.textContent = `⚠️ Verwachte wind op ${usedLabel} (${usedWind.toFixed(1)} m/s) overschrijdt max (${limit.toFixed(1)} m/s).`;
         }
       });
     })();

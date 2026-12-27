@@ -1531,7 +1531,7 @@ function openBuienradarModal(lat, lon, tileTime) {
   const url = `https://www.buienradar.nl/weer/nederland/buienradar`;
   // zoom=10 voor een iets verder ingezoomde kaart rond de gekozen locatie
   // voor=1 schakelt de radar-verwachting in
-  const embedUrl = `https://gadgets.buienradar.nl/gadget/zoommap/?lat=${latStr}&lng=${lonStr}&overname=2&zoom=10&naam=Locatie${tLabel ? '%20(' + encodeURIComponent(tLabel) + ')' : ''}&size=3&voor=1`;
+  const embedUrl = `https://gadgets.buienradar.nl/gadget/zoommap/?lat=${latStr}&lng=${lonStr}&overname=2&zoom=12&naam=Locatie${tLabel ? '%20(' + encodeURIComponent(tLabel) + ')' : ''}&size=3&voor=1`;
   if (titleEl) {
     titleEl.textContent = tLabel ? `🌧️ Buienradar · vanaf ${tLabel}` : '🌧️ Buienradar';
   }
@@ -1555,13 +1555,47 @@ document.addEventListener('click', (e) => {
 
 function openOpenMeteoModal(lat, lon) {
   const modal = $('openMeteoModal');
-  const iframe = $('openMeteoIframe');
+  const wrap = $('openMeteoTableWrap');
   const ext = $('openMeteoExternalLink');
   const latStr = Number(lat).toFixed(4);
   const lonStr = Number(lon).toFixed(4);
   const url = `https://open-meteo.com/en/docs?latitude=${latStr}&longitude=${lonStr}&hourly=temperature_2m,precipitation,cloud_cover,wind_speed_10m,wind_speed_80m,wind_speed_120m,sunshine_duration&timezone=Europe%2FAmsterdam`;
-  if (iframe) iframe.src = url;
   if (ext) ext.href = url;
+  if (wrap) {
+    const rows = Array.isArray(window.__lastWeatherSlice) ? window.__lastWeatherSlice : [];
+    if (!rows.length) {
+      wrap.innerHTML = '<p style="margin:0; font-size:13px; color:#365066;">Voer eerst een controle uit om de actuele Open-Meteo weerdata te laden.</p>';
+    } else {
+      wrap.innerHTML = `
+        <table style="width:100%; border-collapse:collapse; font-size:12.5px; color:#18344c;">
+          <thead>
+            <tr style="background:#e8f2fc; text-align:left;">
+              <th style="padding:7px 6px; border-bottom:1px solid #c7d9ec;">Tijd</th>
+              <th style="padding:7px 6px; border-bottom:1px solid #c7d9ec;">Temp</th>
+              <th style="padding:7px 6px; border-bottom:1px solid #c7d9ec;">10m</th>
+              <th style="padding:7px 6px; border-bottom:1px solid #c7d9ec;">80m</th>
+              <th style="padding:7px 6px; border-bottom:1px solid #c7d9ec;">120m</th>
+              <th style="padding:7px 6px; border-bottom:1px solid #c7d9ec;">Neerslag</th>
+              <th style="padding:7px 6px; border-bottom:1px solid #c7d9ec;">Wolk</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => `
+              <tr>
+                <td style="padding:7px 6px; border-bottom:1px solid #eef3f8; font-weight:700;">${r.time}</td>
+                <td style="padding:7px 6px; border-bottom:1px solid #eef3f8;">${Number(r.temp).toFixed(1)}°C</td>
+                <td style="padding:7px 6px; border-bottom:1px solid #eef3f8;">${Number(r.wind20).toFixed(1)} m/s ${r.windDir}</td>
+                <td style="padding:7px 6px; border-bottom:1px solid #eef3f8;">${Number(r.wind70).toFixed(1)} m/s ${r.windDir}</td>
+                <td style="padding:7px 6px; border-bottom:1px solid #eef3f8;">${Number(r.wind120).toFixed(1)} m/s ${r.windDir}</td>
+                <td style="padding:7px 6px; border-bottom:1px solid #eef3f8;">${Number(r.precip).toFixed(1)} mm (${r.precipProb}%)</td>
+                <td style="padding:7px 6px; border-bottom:1px solid #eef3f8;">${r.clouds}%</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+  }
   if (modal) modal.hidden = false;
 }
 
@@ -1623,10 +1657,18 @@ async function fetchAndRenderWeather4h(lat, lon, whenValue) {
 
     strip.innerHTML = slice.map(item => `
       <div class="weather-tile">
-        <span class="wt-hour">${item.time}</span>
-        <span class="wt-icon">${weatherCodeToIcon(item.code, item.clouds)}</span>
-        <span class="wt-temp">${Number(item.temp).toFixed(1)}°C</span>
-        <span class="wt-row wt-wind">💨 10m ${Number(item.wind20).toFixed(1)} · 80m ${Number(item.wind70).toFixed(1)} · 120m ${Number(item.wind120).toFixed(1)} m/s ${item.windDir}</span>
+        <div class="wt-top">
+          <span class="wt-hour">${item.time}</span>
+          <span class="wt-icon-temp">
+            <span class="wt-icon">${weatherCodeToIcon(item.code, item.clouds)}</span>
+            <span class="wt-temp">${Number(item.temp).toFixed(1)}°C</span>
+          </span>
+        </div>
+        <div class="wt-wind-stack">
+          <span>10m: ${Number(item.wind20).toFixed(1)} m/s ${item.windDir}</span>
+          <span>80m: ${Number(item.wind70).toFixed(1)} m/s ${item.windDir}</span>
+          <span>120m: ${Number(item.wind120).toFixed(1)} m/s ${item.windDir}</span>
+        </div>
         <span class="wt-row">🌧️ ${Number(item.precip).toFixed(1)} mm (${item.precipProb}%)</span>
         <span class="wt-row">☁️ ${item.clouds}% · ☀️ ${item.sunMin} min</span>
       </div>
@@ -1641,6 +1683,46 @@ async function fetchAndRenderWeather4h(lat, lon, whenValue) {
       omHint.hidden = false;
     }
 
+    window.__lastWeatherSlice = slice;
+    (function applyWindLimitToDrones() {
+      const resultsEl = $('results');
+      if (!resultsEl || !slice.length) return;
+      const h = Number($('height')?.value) || 0;
+      const layerWind = h >= 100 ? slice[0].wind120 : (h >= 50 ? slice[0].wind70 : slice[0].wind20);
+      const layerLabel = h >= 100 ? '120m' : (h >= 50 ? '80m' : '10m');
+      const windLimits = {
+        'mavic 4 pro': 12.0,
+        'avata 360': 10.7,
+        'mini 5 pro': 10.7,
+        'neo 2': 8.0,
+        'neo': 8.0
+      };
+      resultsEl.querySelectorAll('.drone-tile, .drone-card, [data-drone-card]').forEach(tile => {
+        const text = (tile.textContent || '').toLowerCase();
+        let limit = 10.7;
+        for (const [k, v] of Object.entries(windLimits)) {
+          if (text.includes(k)) { limit = v; break; }
+        }
+        if (layerWind > limit) {
+          tile.classList.remove('green', 'orange', 'ok', 'warn', 'amber');
+          tile.classList.add('red', 'bad', 'danger-border');
+          tile.style.borderColor = '#c62828';
+          tile.style.borderTopColor = '#c62828';
+          tile.style.backgroundColor = '#ffefef';
+          const statusEl = tile.querySelector('.tile-status, .status, .badge, .vliegstatus, [data-status]');
+          if (statusEl) {
+            statusEl.textContent = `🔴 WIND TE HOOG (${layerLabel}: ${Number(layerWind).toFixed(1)} m/s)`;
+            statusEl.style.color = '#9b1c1c';
+          }
+          const reasonEl = tile.querySelector('.tile-reason');
+          if (reasonEl && !reasonEl.dataset.windRiskAppended) {
+            reasonEl.dataset.windRiskAppended = '1';
+            reasonEl.textContent = (reasonEl.textContent ? reasonEl.textContent + ' ' : '') +
+              `Verwachte windsnelheid op ${layerLabel} (${Number(layerWind).toFixed(1)} m/s) is te hoog voor deze drone (max ca. ${limit} m/s).`;
+          }
+        }
+      });
+    })();
     strip.hidden = false;
     if (hint) hint.hidden = false;
   } catch (_) {

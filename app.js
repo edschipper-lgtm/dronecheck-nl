@@ -1520,14 +1520,21 @@ function windDegToCompass(deg) {
   return dirs[i];
 }
 
-function openBuienradarModal(lat, lon) {
+function openBuienradarModal(lat, lon, tileTime) {
   const modal = $('buienradarModal');
   const iframe = $('buienradarIframe');
   const ext = $('buienradarExternalLink');
+  const titleEl = $('buienradarTitle');
   const latStr = Number(lat).toFixed(4);
   const lonStr = Number(lon).toFixed(4);
+  const tLabel = tileTime ? String(tileTime) : '';
   const url = `https://www.buienradar.nl/weer/nederland/buienradar`;
-  const embedUrl = `https://gadgets.buienradar.nl/gadget/zoommap/?lat=${latStr}&lng=${lonStr}&overname=2&zoom=9&naam=Locatie&size=3&voor=1`;
+  // zoom=10 voor een iets verder ingezoomde kaart rond de gekozen locatie
+  // voor=1 schakelt de radar-verwachting in
+  const embedUrl = `https://gadgets.buienradar.nl/gadget/zoommap/?lat=${latStr}&lng=${lonStr}&overname=2&zoom=10&naam=Locatie${tLabel ? '%20(' + encodeURIComponent(tLabel) + ')' : ''}&size=3&voor=1`;
+  if (titleEl) {
+    titleEl.textContent = tLabel ? `🌧️ Buienradar · vanaf ${tLabel}` : '🌧️ Buienradar';
+  }
   if (iframe) iframe.src = embedUrl;
   if (ext) ext.href = url;
   if (modal) modal.hidden = false;
@@ -1586,7 +1593,7 @@ async function fetchAndRenderWeather4h(lat, lon, whenValue) {
     if (!slice.length) return;
 
     strip.innerHTML = slice.map(item => `
-      <button type="button" class="weather-tile" data-lat="${lat}" data-lon="${lon}" title="Open Buienradar">
+      <button type="button" class="weather-tile" data-lat="${lat}" data-lon="${lon}" data-time="${item.time}" title="Open Buienradar vanaf ${item.time}">
         <span class="wt-hour">${item.time}</span>
         <span class="wt-icon">${weatherCodeToIcon(item.code, item.clouds)}</span>
         <span class="wt-temp">${Number(item.temp).toFixed(1)}°C</span>
@@ -1597,7 +1604,7 @@ async function fetchAndRenderWeather4h(lat, lon, whenValue) {
     `).join('');
 
     strip.querySelectorAll('.weather-tile').forEach(btn => {
-      btn.addEventListener('click', () => openBuienradarModal(lat, lon));
+      btn.addEventListener('click', () => openBuienradarModal(lat, lon, btn.dataset.time));
     });
 
     strip.hidden = false;

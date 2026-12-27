@@ -1733,6 +1733,105 @@ async function fetchAndRenderWeather4h(lat, lon, whenValue) {
   }
 }
 
+
+let __autoResetTimer = null;
+
+function setCurrentDateTimeFields() {
+  const iso = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const [dPart, tPart] = iso.split('T');
+  const [hh, mm] = (tPart || '12:00').split(':');
+  const dEl = $('whenDate');
+  const hEl = $('whenHour');
+  const mEl = $('whenMin');
+  const wEl = $('when');
+  if (dEl) dEl.value = dPart;
+  if (hEl) hEl.value = hh;
+  if (mEl) mEl.value = mm;
+  if (wEl) wEl.value = iso;
+}
+
+function resetFormToDefaults(options = {}) {
+  const silent = Boolean(options.silent);
+
+  // 1. Aansprakelijkheid vinkje uitzetten
+  const discCheck = $('disclaimerCheck') || document.querySelector('input[type="checkbox"][id*="disclaim"], #disclaimerAccepted, #disclaimCheck');
+  if (discCheck) {
+    discCheck.checked = false;
+    discCheck.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  // 2. Ingevoerd adres leegmaken
+  const addrInput = $('addressInput') || $('address') || document.querySelector('input[placeholder*="adres"]');
+  if (addrInput) addrInput.value = '';
+  const addrText = $('addressText');
+  if (addrText) addrText.textContent = '';
+
+  // 3. Datum en tijd op actuele datum en tijd
+  setCurrentDateTimeFields();
+
+  // 4. Hoogte leegmaken
+  const heightEl = $('height');
+  if (heightEl) {
+    heightEl.value = '';
+    heightEl.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  // 5. Zoekstraal op 1 km (1000 m) zetten
+  const radiusEl = $('radius');
+  if (radiusEl) {
+    const opts = Array.from(radiusEl.options || []);
+    const match1k = opts.find(o => String(o.value) === '1000' || /1\s*km/i.test(o.textContent || ''));
+    if (match1k) {
+      radiusEl.value = match1k.value;
+    } else {
+      radiusEl.value = '1000';
+    }
+    radiusEl.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  // 6. Actuele GPS weergeven op de kaart
+  const gpsBtn = $('gps');
+  if (gpsBtn) {
+    gpsBtn.click();
+  } else if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(pos => {
+      const latEl = $('lat');
+      const lonEl = $('lon');
+      if (latEl) latEl.value = pos.coords.latitude.toFixed(6);
+      if (lonEl) lonEl.value = pos.coords.longitude.toFixed(6);
+      if (typeof window.updateMapPosition === 'function') {
+        window.updateMapPosition(pos.coords.latitude, pos.coords.longitude);
+      }
+    }, () => {}, { enableHighAccuracy: true, timeout: 8000 });
+  }
+
+  if (!silent && $('status')) {
+    $('status').textContent = 'Formulier geleegd, zoekstraal op 1 km gezet en actuele GPS wordt geladen.';
+  }
+}
+
+function scheduleAutoReset10Min() {
+  if (__autoResetTimer) clearTimeout(__autoResetTimer);
+  __autoResetTimer = setTimeout(() => {
+    resetFormToDefaults({ silent: false });
+    scheduleAutoReset10Min();
+  }, 10 * 60 * 1000);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const resetBtn = $('resetFormBtn');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      resetFormToDefaults({ silent: false });
+      scheduleAutoReset10Min();
+    });
+  }
+  scheduleAutoReset10Min();
+  ['click', 'keydown', 'touchstart'].forEach(ev => {
+    document.addEventListener(ev, () => scheduleAutoReset10Min(), { passive: true });
+  });
+});
+
 $('check').onclick = async () => {
   const lat = +$('lat').value, lon = +$('lon').value, h = +$('height').value;
   const heightEl = $('height');

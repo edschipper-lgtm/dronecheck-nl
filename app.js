@@ -1564,7 +1564,7 @@ async function fetchAndRenderWeather4h(lat, lon, whenValue) {
     const targetHour = parseInt((timePart || '12:00').split(':')[0], 10);
     const targetKey = `${datePart}T${String(targetHour).padStart(2, '0')}:00`;
 
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&hourly=temperature_2m,precipitation,precipitation_probability,cloud_cover,wind_speed_10m,wind_direction_10m,sunshine_duration,weather_code&wind_speed_unit=ms&timezone=Europe%2FAmsterdam&forecast_days=7`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&hourly=temperature_2m,precipitation,precipitation_probability,cloud_cover,wind_speed_10m,wind_speed_80m,wind_speed_120m,wind_direction_10m,wind_direction_80m,wind_direction_120m,sunshine_duration,weather_code&wind_speed_unit=ms&timezone=Europe%2FAmsterdam&forecast_days=7`;
     const r = await fetch(url);
     if (!r.ok) throw new Error('Weerdata niet beschikbaar');
     const data = await r.json();
@@ -1584,6 +1584,9 @@ async function fetchAndRenderWeather4h(lat, lon, whenValue) {
         precipProb: h.precipitation_probability?.[i] ?? 0,
         clouds: h.cloud_cover?.[i] ?? 0,
         windMs: h.wind_speed_10m?.[i] ?? 0,
+        wind20: h.wind_speed_10m?.[i] ?? 0,
+        wind70: h.wind_speed_80m?.[i] ?? h.wind_speed_10m?.[i] ?? 0,
+        wind120: h.wind_speed_120m?.[i] ?? h.wind_speed_80m?.[i] ?? 0,
         windDir: windDegToCompass(h.wind_direction_10m?.[i]),
         sunMin: Math.round((h.sunshine_duration?.[i] ?? 0) / 60),
         code: h.weather_code?.[i] ?? 0
@@ -1597,7 +1600,7 @@ async function fetchAndRenderWeather4h(lat, lon, whenValue) {
         <span class="wt-hour">${item.time}</span>
         <span class="wt-icon">${weatherCodeToIcon(item.code, item.clouds)}</span>
         <span class="wt-temp">${Number(item.temp).toFixed(1)}°C</span>
-        <span class="wt-row wt-wind">💨 ${Number(item.windMs).toFixed(1)} m/s ${item.windDir}</span>
+        <span class="wt-row wt-wind">💨 20m ${Number(item.wind20).toFixed(1)} · 70m ${Number(item.wind70).toFixed(1)} · 120m ${Number(item.wind120).toFixed(1)} m/s ${item.windDir}</span>
         <span class="wt-row">🌧️ ${Number(item.precip).toFixed(1)} mm (${item.precipProb}%)</span>
         <span class="wt-row">☁️ ${item.clouds}% · ☀️ ${item.sunMin} min</span>
       </button>
@@ -1606,6 +1609,9 @@ async function fetchAndRenderWeather4h(lat, lon, whenValue) {
     strip.querySelectorAll('.weather-tile').forEach(btn => {
       btn.addEventListener('click', () => openBuienradarModal(lat, lon, btn.dataset.time));
     });
+    if (hint) {
+      hint.onclick = () => openBuienradarModal(lat, lon, slice[0]?.time || '');
+    }
 
     strip.hidden = false;
     if (hint) hint.hidden = false;

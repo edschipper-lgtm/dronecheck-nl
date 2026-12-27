@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 8.0</title>
+  <title>DroneCheck NL 8.1</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -223,17 +223,24 @@
     .weather-tile .wt-wind { font-weight: 700; }
     .weather-hint {
       margin: 10px auto 0;
-      display: inline-block;
-      font-size: 13px;
+      display: block;
+      font-family: inherit;
+      font-size: 13.5px;
       font-weight: 700;
       color: #0d4f94;
       background: #e8f2fc;
       border: 1.5px solid #9cc3e8;
       border-radius: 999px;
-      padding: 6px 14px;
+      padding: 8px 16px;
       text-align: center;
       width: 100%;
       box-sizing: border-box;
+      cursor: pointer;
+    }
+    .weather-hint:hover, .weather-hint:focus-visible {
+      background: #d8ebfb;
+      border-color: #1267bd;
+      outline: none;
     }
     .buienradar-card {
       background: #ffffff;
@@ -286,7 +293,7 @@
   <header>
     <div class="header-inner">
       <div class="header-text">
-        <h1><svg class="header-drone-icon" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><line x1="8" y1="8" x2="28" y2="28" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/><line x1="28" y1="8" x2="8" y2="28" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/><circle cx="8" cy="8" r="4.2" stroke="#e0f2fe" stroke-width="1.8" fill="rgba(255,255,255,0.12)"/><circle cx="28" cy="8" r="4.2" stroke="#e0f2fe" stroke-width="1.8" fill="rgba(255,255,255,0.12)"/><circle cx="8" cy="28" r="4.2" stroke="#e0f2fe" stroke-width="1.8" fill="rgba(255,255,255,0.12)"/><circle cx="28" cy="28" r="4.2" stroke="#e0f2fe" stroke-width="1.8" fill="rgba(255,255,255,0.12)"/><rect x="13" y="13" width="10" height="10" rx="3" fill="#0d4f94" stroke="#ffffff" stroke-width="1.8"/><path d="M10.5 19.5L16.5 25L27 12" stroke="#4ade80" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>DroneCheck NL</span><span class="header-version">versie 8.0</span></h1>
+        <h1><svg class="header-drone-icon" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><line x1="8" y1="8" x2="28" y2="28" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/><line x1="28" y1="8" x2="8" y2="28" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/><circle cx="8" cy="8" r="4.2" stroke="#e0f2fe" stroke-width="1.8" fill="rgba(255,255,255,0.12)"/><circle cx="28" cy="8" r="4.2" stroke="#e0f2fe" stroke-width="1.8" fill="rgba(255,255,255,0.12)"/><circle cx="8" cy="28" r="4.2" stroke="#e0f2fe" stroke-width="1.8" fill="rgba(255,255,255,0.12)"/><circle cx="28" cy="28" r="4.2" stroke="#e0f2fe" stroke-width="1.8" fill="rgba(255,255,255,0.12)"/><rect x="13" y="13" width="10" height="10" rx="3" fill="#0d4f94" stroke="#ffffff" stroke-width="1.8"/><path d="M10.5 19.5L16.5 25L27 12" stroke="#4ade80" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>DroneCheck NL</span><span class="header-version">versie 8.1</span></h1>
         <p>In één oogopslag: vliegen of niet?</p>
         <p class="header-powered">Powered by Ed Schipper fotografie &amp; Aerials</p>
       </div>
@@ -384,7 +391,7 @@
         <button id="aeretLink" type="button" class="ext-check-btn">Controleer NOTAMs en GPS op Aeret</button>
       </div>
       <div id="weatherStrip" class="weather-strip" aria-label="Weersverwachting per uur (4 blokken)" hidden></div>
-      <p id="weatherHint" class="weather-hint" hidden>🌧️ Tik op een weertegel om Buienradar te openen</p>
+      <button id="weatherHint" type="button" class="weather-hint" hidden>tik hier om Buienradar te openen</button>
       <div id="daylightBox" class="daylight-box" hidden style="margin-top: 12px;"></div>
     </section>
 

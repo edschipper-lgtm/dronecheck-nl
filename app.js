@@ -1694,7 +1694,7 @@ async function fetchAndRenderWeather4h(lat, lon, whenValue) {
         'mavic 4 pro': 12.0,
         'avata 360': 10.7,
         'mini 5 pro': 10.7,
-        'neo 2': 8.0,
+        'neo 2': 10.7,
         'neo': 8.0
       };
       resultsEl.querySelectorAll('.drone-tile, .drone-card, [data-drone-card]').forEach(tile => {

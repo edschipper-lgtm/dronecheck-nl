@@ -1499,6 +1499,116 @@ function findMatchingUasZones(lat, lon, features) {
   });
 }
 
+
+function weatherCodeToIcon(code, cloudCover) {
+  const c = Number(code);
+  if ([95, 96, 99].includes(c)) return '⛈️';
+  if ([71, 73, 75, 77, 85, 86].includes(c)) return '❄️';
+  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(c)) return '🌧️';
+  if ([51, 53, 55, 56, 57].includes(c)) return '🌦️';
+  if ([45, 48].includes(c)) return '🌫️';
+  if (c === 0) return '☀️';
+  if (c === 1) return '🌤️';
+  if (c === 2) return '⛅';
+  if (c === 3) return '☁️';
+  return Number(cloudCover) > 70 ? '☁️' : Number(cloudCover) > 30 ? '⛅' : '☀️';
+}
+
+function windDegToCompass(deg) {
+  const dirs = ['N', 'NO', 'O', 'ZO', 'Z', 'ZW', 'W', 'NW'];
+  const i = Math.round(((Number(deg) || 0) % 360) / 45) % 8;
+  return dirs[i];
+}
+
+function openBuienradarModal(lat, lon) {
+  const modal = $('buienradarModal');
+  const iframe = $('buienradarIframe');
+  const ext = $('buienradarExternalLink');
+  const latStr = Number(lat).toFixed(4);
+  const lonStr = Number(lon).toFixed(4);
+  const url = `https://www.buienradar.nl/weer/nederland/buienradar`;
+  const embedUrl = `https://gadgets.buienradar.nl/gadget/zoommap/?lat=${latStr}&lng=${lonStr}&overname=2&zoom=9&naam=Locatie&size=3&voor=1`;
+  if (iframe) iframe.src = embedUrl;
+  if (ext) ext.href = url;
+  if (modal) modal.hidden = false;
+}
+
+function closeBuienradarModal() {
+  const modal = $('buienradarModal');
+  const iframe = $('buienradarIframe');
+  if (modal) modal.hidden = true;
+  if (iframe) iframe.src = 'about:blank';
+}
+
+document.addEventListener('click', (e) => {
+  if (e.target?.id === 'closeBuienradarBtn' || e.target?.id === 'buienradarModal') {
+    closeBuienradarModal();
+  }
+});
+
+async function fetchAndRenderWeather4h(lat, lon, whenValue) {
+  const strip = $('weatherStrip');
+  const hint = $('weatherHint');
+  if (!strip) return;
+
+  try {
+    const targetIso = whenValue || new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    const [datePart, timePart] = String(targetIso).split('T');
+    const targetHour = parseInt((timePart || '12:00').split(':')[0], 10);
+    const targetKey = `${datePart}T${String(targetHour).padStart(2, '0')}:00`;
+
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&hourly=temperature_2m,precipitation,precipitation_probability,cloud_cover,wind_speed_10m,wind_direction_10m,sunshine_duration,weather_code&wind_speed_unit=ms&timezone=Europe%2FAmsterdam&forecast_days=7`;
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('Weerdata niet beschikbaar');
+    const data = await r.json();
+    const h = data?.hourly;
+    if (!h || !Array.isArray(h.time)) throw new Error('Ongeldige weerdata');
+
+    let startIdx = h.time.indexOf(targetKey);
+    if (startIdx === -1) startIdx = h.time.findIndex(t => t >= targetKey);
+    if (startIdx === -1) startIdx = 0;
+
+    const slice = [];
+    for (let i = startIdx; i < Math.min(startIdx + 4, h.time.length); i++) {
+      slice.push({
+        time: h.time[i].slice(11, 16),
+        temp: h.temperature_2m?.[i],
+        precip: h.precipitation?.[i] ?? 0,
+        precipProb: h.precipitation_probability?.[i] ?? 0,
+        clouds: h.cloud_cover?.[i] ?? 0,
+        windMs: h.wind_speed_10m?.[i] ?? 0,
+        windDir: windDegToCompass(h.wind_direction_10m?.[i]),
+        sunMin: Math.round((h.sunshine_duration?.[i] ?? 0) / 60),
+        code: h.weather_code?.[i] ?? 0
+      });
+    }
+
+    if (!slice.length) return;
+
+    strip.innerHTML = slice.map(item => `
+      <button type="button" class="weather-tile" data-lat="${lat}" data-lon="${lon}" title="Open Buienradar">
+        <span class="wt-hour">${item.time}</span>
+        <span class="wt-icon">${weatherCodeToIcon(item.code, item.clouds)}</span>
+        <span class="wt-temp">${Number(item.temp).toFixed(1)}°C</span>
+        <span class="wt-row wt-wind">💨 ${Number(item.windMs).toFixed(1)} m/s ${item.windDir}</span>
+        <span class="wt-row">🌧️ ${Number(item.precip).toFixed(1)} mm (${item.precipProb}%)</span>
+        <span class="wt-row">☁️ ${item.clouds}% · ☀️ ${item.sunMin} min</span>
+      </button>
+    `).join('');
+
+    strip.querySelectorAll('.weather-tile').forEach(btn => {
+      btn.addEventListener('click', () => openBuienradarModal(lat, lon));
+    });
+
+    strip.hidden = false;
+    if (hint) hint.hidden = false;
+  } catch (_) {
+    strip.innerHTML = '';
+    strip.hidden = true;
+    if (hint) hint.hidden = true;
+  }
+}
+
 $('check').onclick = async () => {
   const lat = +$('lat').value, lon = +$('lon').value, h = +$('height').value;
   const heightEl = $('height');
@@ -1576,6 +1686,7 @@ $('check').onclick = async () => {
 
     const daylightInfo = await fetchDaylightWindow(lat, lon, $('when')?.value);
     renderDaylightBox(daylightInfo);
+    fetchAndRenderWeather4h(lat, lon, $('when')?.value);
 
     const chosenDateObj = daylightInfo?.chosen || ( $('when')?.value ? new Date($('when').value) : new Date() );
     const tsaEvaluations = (relevant || []).map(x => ({

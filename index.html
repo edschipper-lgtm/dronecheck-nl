@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 7.7</title>
+  <title>DroneCheck NL 7.8</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -178,13 +178,53 @@
     .time-sep { font-weight: 800; color: #18344c; font-size: 16px; line-height: 1; }
     .height-full { display: flex; flex-direction: column; gap: 5px; width: 100%; margin: 0; }
     .height-full select { width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px; margin: 0; }
+
+    .weather-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    @media (max-width: 560px) {
+      .weather-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .weather-tile {
+      background: #f4f8fc;
+      border: 1.5px solid #d5e3f2;
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+      font-family: inherit;
+      color: #18344c;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      align-items: center;
+    }
+    .weather-tile:hover, .weather-tile:focus-visible {
+      border-color: #1267bd;
+      background: #eaf3fc;
+      transform: translateY(-1px);
+      outline: none;
+    }
+    .weather-tile .wt-hour { font-size: 13px; font-weight: 800; color: #0d4f94; }
+    .weather-tile .wt-icon { font-size: 22px; line-height: 1.1; margin: 2px 0; }
+    .weather-tile .wt-temp { font-size: 15px; font-weight: 800; color: #18344c; }
+    .weather-tile .wt-row { font-size: 11.5px; color: #365066; line-height: 1.3; }
+    .weather-tile .wt-wind { font-weight: 700; }
+    .weather-hint { margin: 6px 0 0; font-size: 11.5px; color: #526d82; text-align: right; }
+    .buienradar-frame { width: 100%; height: 68vh; min-height: 420px; border: 0; border-radius: 10px; background: #eef3f8; }
   </style>
 </head>
 <body>
   <header>
     <div class="header-inner">
       <div class="header-text">
-        <h1>🚁 DroneCheck NL 7.7</h1>
+        <h1>🚁 DroneCheck NL 7.8</h1>
         <p>In één oogopslag: vliegen of niet?</p>
         <p class="header-powered">Powered by Ed Schipper fotografie &amp; Aerials</p>
       </div>
@@ -281,6 +321,8 @@
         <button id="godroneLink" type="button" class="ext-check-btn">Controleer NOTAMs en GPS op GoDrone</button>
         <button id="aeretLink" type="button" class="ext-check-btn">Controleer NOTAMs en GPS op Aeret</button>
       </div>
+      <div id="weatherStrip" class="weather-strip" aria-label="Weersverwachting per uur (4 blokken)" hidden></div>
+      <p id="weatherHint" class="weather-hint" hidden>Tik op een weertegel om Buienradar te openen</p>
     </section>
 
     <section class="card">
@@ -481,5 +523,21 @@
       </div>
     </div>
   </div>
+
+  <!-- Pop-up: Buienradar -->
+  <div id="buienradarModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="buienradarTitle">
+    <div class="modal-box" style="max-width: 860px; width: 96%;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+        <h3 id="buienradarTitle" style="margin:0;">🌧️ Buienradar</h3>
+        <div style="display:flex; gap:8px;">
+          <a id="buienradarExternalLink" class="btn secondary" href="https://www.buienradar.nl/" target="_blank" rel="noopener">Open apart ↗</a>
+          <button id="closeBuienradarBtn" type="button">Sluiten</button>
+        </div>
+      </div>
+      <iframe id="buienradarIframe" class="buienradar-frame" title="Buienradar" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      <p class="muted" style="margin:8px 0 0; font-size:12px;">Blijft de kaart leeg door browserbeveiliging van Buienradar? Gebruik dan de knop <strong>Open apart ↗</strong>.</p>
+    </div>
+  </div>
+
 </body>
 </html>

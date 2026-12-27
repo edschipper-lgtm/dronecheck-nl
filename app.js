@@ -1553,6 +1553,32 @@ document.addEventListener('click', (e) => {
   }
 });
 
+function openOpenMeteoModal(lat, lon) {
+  const modal = $('openMeteoModal');
+  const iframe = $('openMeteoIframe');
+  const ext = $('openMeteoExternalLink');
+  const latStr = Number(lat).toFixed(4);
+  const lonStr = Number(lon).toFixed(4);
+  const url = `https://open-meteo.com/en/docs?latitude=${latStr}&longitude=${lonStr}&hourly=temperature_2m,precipitation,cloud_cover,wind_speed_10m,wind_speed_80m,wind_speed_120m,sunshine_duration&timezone=Europe%2FAmsterdam`;
+  if (iframe) iframe.src = url;
+  if (ext) ext.href = url;
+  if (modal) modal.hidden = false;
+}
+
+function closeOpenMeteoModal() {
+  const modal = $('openMeteoModal');
+  const iframe = $('openMeteoIframe');
+  if (modal) modal.hidden = true;
+  if (iframe) iframe.src = 'about:blank';
+}
+
+document.addEventListener('click', (e) => {
+  if (e.target?.id === 'closeOpenMeteoBtn' || e.target?.id === 'openMeteoModal') {
+    closeOpenMeteoModal();
+  }
+});
+
+
 async function fetchAndRenderWeather4h(lat, lon, whenValue) {
   const strip = $('weatherStrip');
   const hint = $('weatherHint');
@@ -1596,21 +1622,23 @@ async function fetchAndRenderWeather4h(lat, lon, whenValue) {
     if (!slice.length) return;
 
     strip.innerHTML = slice.map(item => `
-      <button type="button" class="weather-tile" data-lat="${lat}" data-lon="${lon}" data-time="${item.time}" title="Open Buienradar vanaf ${item.time}">
+      <div class="weather-tile">
         <span class="wt-hour">${item.time}</span>
         <span class="wt-icon">${weatherCodeToIcon(item.code, item.clouds)}</span>
         <span class="wt-temp">${Number(item.temp).toFixed(1)}°C</span>
-        <span class="wt-row wt-wind">💨 20m ${Number(item.wind20).toFixed(1)} · 70m ${Number(item.wind70).toFixed(1)} · 120m ${Number(item.wind120).toFixed(1)} m/s ${item.windDir}</span>
+        <span class="wt-row wt-wind">💨 10m ${Number(item.wind20).toFixed(1)} · 80m ${Number(item.wind70).toFixed(1)} · 120m ${Number(item.wind120).toFixed(1)} m/s ${item.windDir}</span>
         <span class="wt-row">🌧️ ${Number(item.precip).toFixed(1)} mm (${item.precipProb}%)</span>
         <span class="wt-row">☁️ ${item.clouds}% · ☀️ ${item.sunMin} min</span>
-      </button>
+      </div>
     `).join('');
 
-    strip.querySelectorAll('.weather-tile').forEach(btn => {
-      btn.addEventListener('click', () => openBuienradarModal(lat, lon, btn.dataset.time));
-    });
     if (hint) {
       hint.onclick = () => openBuienradarModal(lat, lon, slice[0]?.time || '');
+    }
+    const omHint = $('openMeteoHint');
+    if (omHint) {
+      omHint.onclick = () => openOpenMeteoModal(lat, lon);
+      omHint.hidden = false;
     }
 
     strip.hidden = false;
@@ -1619,6 +1647,7 @@ async function fetchAndRenderWeather4h(lat, lon, whenValue) {
     strip.innerHTML = '';
     strip.hidden = true;
     if (hint) hint.hidden = true;
+    if ($('openMeteoHint')) $('openMeteoHint').hidden = true;
   }
 }
 

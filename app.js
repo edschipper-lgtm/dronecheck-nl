@@ -1789,21 +1789,14 @@ function resetFormToDefaults(options = {}) {
     radiusEl.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
-  // 6. Actuele GPS weergeven op de kaart
-  const gpsBtn = $('gps');
-  if (gpsBtn) {
-    gpsBtn.click();
-  } else if (navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition(pos => {
-      const latEl = $('lat');
-      const lonEl = $('lon');
-      if (latEl) latEl.value = pos.coords.latitude.toFixed(6);
-      if (lonEl) lonEl.value = pos.coords.longitude.toFixed(6);
-      if (typeof window.updateMapPosition === 'function') {
-        window.updateMapPosition(pos.coords.latitude, pos.coords.longitude);
-      }
-    }, () => {}, { enableHighAccuracy: true, timeout: 8000 });
-  }
+  // 6. Actuele GPS weergeven op de kaart (direct via requestGpsLocation, met korte vertraging zodat de zoekstraal-update klaar is)
+  setTimeout(() => {
+    if (typeof requestGpsLocation === 'function') {
+      requestGpsLocation(false);
+    } else if ($('gps') && typeof $('gps').onclick === 'function') {
+      $('gps').onclick();
+    }
+  }, 80);
 
   if (!silent && $('status')) {
     $('status').textContent = 'Formulier geleegd, zoekstraal op 1 km gezet en actuele GPS wordt geladen.';

@@ -2309,10 +2309,16 @@ document.getElementById('disclaimerAccept')?.addEventListener('change', () => {
     ? Array.from(mainEl.children).filter(el => el !== certsView)
     : [];
 
+  const topNavBar = document.getElementById('topCertsNavBar');
   function setActivePage(page, updateHash = true) {
     const showCerts = page === 'certs';
     mainSections.forEach(el => {
-      el.hidden = showCerts;
+      if (el === topNavBar) {
+        el.classList.toggle('hidden-on-certs', showCerts);
+        el.hidden = false;
+      } else {
+        el.hidden = showCerts;
+      }
     });
     certsView.hidden = !showCerts;
 

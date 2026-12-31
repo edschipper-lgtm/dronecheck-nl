@@ -2300,3 +2300,54 @@ document.getElementById('disclaimerAccept')?.addEventListener('change', () => {
   if (cb && cb.checked && wrap) wrap.classList.remove('input-error');
 });
 
+(function initDroneCheckSubpage() {
+  const certsView = document.getElementById('view-drones-certs');
+  if (!certsView) return;
+
+  const mainEl = document.querySelector('main');
+  const mainSections = mainEl
+    ? Array.from(mainEl.children).filter(el => el !== certsView)
+    : [];
+
+  function setActivePage(page, updateHash = true) {
+    const showCerts = page === 'certs';
+    mainSections.forEach(el => {
+      el.hidden = showCerts;
+    });
+    certsView.hidden = !showCerts;
+
+    if (updateHash) {
+      const targetHash = showCerts ? '#certs' : '#check';
+      if (window.location.hash !== targetHash) {
+        history.pushState({ page }, '', targetHash);
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  document.addEventListener('click', e => {
+    const target = e.target instanceof Element ? e.target : null;
+    if (!target) return;
+
+    if (target.closest('#openCertsPageBtn')) {
+      e.preventDefault();
+      setActivePage('certs', true);
+      return;
+    }
+
+    if (target.closest('#backToDroneCheckBtn')) {
+      e.preventDefault();
+      setActivePage('check', true);
+    }
+  });
+
+  window.addEventListener('popstate', () => {
+    setActivePage(window.location.hash === '#certs' ? 'certs' : 'check', false);
+  });
+
+  if (window.location.hash === '#certs') {
+    setActivePage('certs', false);
+  } else {
+    setActivePage('check', false);
+  }
+})();

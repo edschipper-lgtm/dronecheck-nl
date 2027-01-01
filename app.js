@@ -998,6 +998,7 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
     zonesMapInstance = L.map('zonesMap').setView([lat, lon], 13);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
+      crossOrigin: 'anonymous',
       attribution: '&copy; OpenStreetMap contributors'
     }).addTo(zonesMapInstance);
     zonesLayerGroup = L.layerGroup().addTo(zonesMapInstance);
@@ -1026,6 +1027,7 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
     transparent: true,
     opacity: 0.72,
     pane: 'n2kOverlayPane',
+    crossOrigin: 'anonymous',
     attribution: 'PDOK Natura 2000'
   }).addTo(zonesLayerGroup);
   const center = [lat, lon];
@@ -2426,6 +2428,83 @@ function drawWrappedLines(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
   return y;
 }
 
+async function drawStaticOsmMap(lat, lon, radiusMeters, targetCtx, dx, dy, dw, dh, showZonesTint) {
+  const numLat = Number(lat), numLon = Number(lon);
+  if (!Number.isFinite(numLat) || !Number.isFinite(numLon)) return false;
+  const r = Number(radiusMeters) || 1000;
+  const zoom = r >= 4000 ? 12 : r >= 1500 ? 13 : r >= 700 ? 14 : 15;
+  const n = Math.pow(2, zoom);
+  const xTileF = (numLon + 180) / 360 * n;
+  const latRad = numLat * Math.PI / 180;
+  const yTileF = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n;
+  const xTile = Math.floor(xTileF);
+  const yTile = Math.floor(yTileF);
+  const offX = (xTileF - xTile) * 256;
+  const offY = (yTileF - yTile) * 256;
+
+  targetCtx.save();
+  targetCtx.beginPath();
+  targetCtx.rect(dx, dy, dw, dh);
+  targetCtx.clip();
+  targetCtx.fillStyle = '#e5eef5';
+  targetCtx.fillRect(dx, dy, dw, dh);
+
+  const cx = dx + dw / 2;
+  const cy = dy + dh / 2;
+
+  const jobs = [];
+  for (let ox = -2; ox <= 2; ox++) {
+    for (let oy = -2; oy <= 2; oy++) {
+      const tx = xTile + ox;
+      const ty = yTile + oy;
+      if (tx < 0 || ty < 0 || tx >= n || ty >= n) continue;
+      const px = cx - offX + ox * 256;
+      const py = cy - offY + oy * 256;
+      if (px + 256 < dx || px > dx + dw || py + 256 < dy || py > dy + dh) continue;
+      const url = `https://tile.openstreetmap.org/${zoom}/${tx}/${ty}.png`;
+      jobs.push(loadImageForCanvas(url).then(img => ({ img, px, py })));
+    }
+  }
+  const results = await Promise.all(jobs);
+  let drewAny = false;
+  for (const res of results) {
+    if (!res.img) continue;
+    try {
+      const tCan = document.createElement('canvas');
+      tCan.width = 1; tCan.height = 1;
+      const tCtx = tCan.getContext('2d');
+      tCtx.drawImage(res.img, 0, 0, 1, 1);
+      tCan.toDataURL();
+      targetCtx.drawImage(res.img, res.px, res.py, 256, 256);
+      drewAny = true;
+    } catch (_) {}
+  }
+
+  // Approximate circle radius in pixels at this latitude & zoom
+  const metersPerPx = 156543.03392 * Math.cos(latRad) / Math.pow(2, zoom);
+  const radPx = Math.min(Math.max(r / metersPerPx, 24), Math.min(dw, dh) * 0.44);
+
+  targetCtx.beginPath();
+  targetCtx.arc(cx, cy, radPx, 0, Math.PI * 2);
+  targetCtx.fillStyle = showZonesTint ? 'rgba(220, 38, 38, 0.14)' : 'rgba(24, 118, 220, 0.10)';
+  targetCtx.fill();
+  targetCtx.lineWidth = 3;
+  targetCtx.strokeStyle = showZonesTint ? '#c62828' : '#1876dc';
+  targetCtx.stroke();
+
+  // Center pin
+  targetCtx.fillStyle = '#1267bd';
+  targetCtx.beginPath();
+  targetCtx.arc(cx, cy, 7, 0, Math.PI * 2);
+  targetCtx.fill();
+  targetCtx.strokeStyle = '#ffffff';
+  targetCtx.lineWidth = 2.5;
+  targetCtx.stroke();
+
+  targetCtx.restore();
+  return drewAny;
+}
+
 function drawLeafletTilesOntoCanvas(mapContainerEl, targetCtx, dx, dy, dw, dh) {
   if (!mapContainerEl) return false;
   const imgs = Array.from(mapContainerEl.querySelectorAll('.leaflet-tile-pane img'));
@@ -2467,34 +2546,16 @@ function drawLeafletTilesOntoCanvas(mapContainerEl, targetCtx, dx, dy, dw, dh) {
     const tw = tile.offsetWidth || 256;
     const th = tile.offsetHeight || 256;
     try {
-      // Test op een los 1x1 canvas of deze tegel CORS-schoon is (voorkomt 'The operation is insecure' in Safari)
       const tCan = document.createElement('canvas');
       tCan.width = 1; tCan.height = 1;
       const tCtx = tCan.getContext('2d');
       tCtx.drawImage(tile, 0, 0, 1, 1);
-      tCan.toDataURL(); // gooit SecurityError als de tegel het canvas taint
+      tCan.toDataURL();
       targetCtx.drawImage(tile, dx + left * scaleX, dy + top * scaleY, tw * scaleX, th * scaleY);
       drewAny = true;
     } catch (_) {}
   }
 
-  // Draw SVG overlays (circles/polygons/polylines) if present
-  const svgs = Array.from(mapContainerEl.querySelectorAll('.leaflet-overlay-pane svg'));
-  for (const svg of svgs) {
-    try {
-      const xml = new XMLSerializer().serializeToString(svg);
-      const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const svgImg = new Image();
-      svgImg.src = url;
-      if (svgImg.complete && svgImg.naturalWidth) {
-        targetCtx.drawImage(svgImg, dx, dy, dw, dh);
-      }
-      URL.revokeObjectURL(url);
-    } catch (_) {}
-  }
-
-  // Draw center GPS marker indicator
   const cx = dx + dw * 0.5;
   const cy = dy + dh * 0.5;
   targetCtx.strokeStyle = '#1876dc';
@@ -2518,7 +2579,7 @@ function drawLeafletTilesOntoCanvas(mapContainerEl, targetCtx, dx, dy, dw, dh) {
 async function buildBlock1FlightCanvas(iconImg, logoImg) {
   const c = document.createElement('canvas');
   c.width = 1100;
-  c.height = 760;
+  c.height = 820;
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, c.width, c.height);
@@ -2528,7 +2589,7 @@ async function buildBlock1FlightCanvas(iconImg, logoImg) {
 
   ctx.fillStyle = '#0f172a';
   ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
-  ctx.fillText('📍 Mijn vlucht', 24, 44);
+  ctx.fillText('📍 Mijn vlucht', 24, 42);
 
   const lat = ($('lat')?.value || '').trim();
   const lon = ($('lon')?.value || '').trim();
@@ -2538,36 +2599,55 @@ async function buildBlock1FlightCanvas(iconImg, logoImg) {
   const minVal = ($('whenMin')?.value || '').trim();
   const heightVal = ($('height')?.value || '').trim();
   const radiusVal = ($('radius')?.value || '1000').trim();
+  const discChecked = Boolean($('disclaimerAccept')?.checked);
 
+  // Info box
   ctx.fillStyle = '#f2f7fc';
-  ctx.fillRect(24, 62, c.width - 48, 124);
+  ctx.fillRect(24, 56, c.width - 48, 126);
   ctx.strokeStyle = '#cfe0f0';
   ctx.lineWidth = 2;
-  ctx.strokeRect(24, 62, c.width - 48, 124);
+  ctx.strokeRect(24, 56, c.width - 48, 126);
 
   ctx.fillStyle = '#18344c';
   ctx.font = 'bold 20px system-ui, -apple-system, sans-serif';
-  ctx.fillText(`GPS: ${lat}, ${lon}   ·   Hoogte: ${heightVal || '-'} m   ·   Straal: ${Number(radiusVal) >= 1000 ? (Number(radiusVal)/1000) + ' km' : radiusVal + ' m'}`, 38, 94);
+  ctx.fillText(`GPS: ${lat}, ${lon}   ·   Hoogte: ${heightVal || '-'} m   ·   Straal: ${Number(radiusVal) >= 1000 ? (Number(radiusVal)/1000) + ' km' : radiusVal + ' m'}`, 38, 86);
   ctx.font = '18px system-ui, -apple-system, sans-serif';
-  ctx.fillText(`Datum/tijd: ${dateVal} ${hourVal}:${minVal}`, 38, 124);
-  drawWrappedLines(ctx, `Adres: ${addr || '-'}`, 38, 152, c.width - 76, 22, 2);
+  ctx.fillText(`Datum/tijd: ${dateVal} ${hourVal}:${minVal}`, 38, 114);
+  drawWrappedLines(ctx, `Adres: ${addr || '-'}`, 38, 142, c.width - 76, 22, 2);
 
+  // Map
   const mapEl = $('map');
-  const drewMap = drawLeafletTilesOntoCanvas(mapEl, ctx, 24, 202, c.width - 48, 526);
+  let drewMap = drawLeafletTilesOntoCanvas(mapEl, ctx, 24, 196, c.width - 48, 524);
   if (!drewMap) {
-    ctx.fillStyle = '#eef4f8';
-    ctx.fillRect(24, 202, c.width - 48, 526);
-    ctx.fillStyle = '#475569';
-    ctx.font = '20px system-ui, -apple-system, sans-serif';
-    ctx.fillText('Kaartweergave (OpenStreetMap) — GPS-cirkel actief', 44, 244);
+    drewMap = await drawStaticOsmMap(lat, lon, radiusVal, ctx, 24, 196, c.width - 48, 524, false);
   }
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 196, c.width - 48, 524);
+
+  // Disclaimer checkbox bar
+  ctx.fillStyle = discChecked ? '#eef9f2' : '#fff6e6';
+  ctx.fillRect(24, 734, c.width - 48, 62);
+  ctx.strokeStyle = discChecked ? '#198a44' : '#c58b28';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(24, 734, c.width - 48, 62);
+
+  ctx.fillStyle = discChecked ? '#166534' : '#92400e';
+  ctx.font = 'bold 20px system-ui, -apple-system, sans-serif';
+  ctx.fillText(
+    discChecked
+      ? '☑ Eigen controle bevestigd — piloot is zelf verantwoordelijk (geen aansprakelijkheid DroneCheck NL)'
+      : '☐ Eigen controle nog niet aangevinkt',
+    40,
+    772
+  );
   return c;
 }
 
 async function buildBlock2ZonesCanvas() {
   const c = document.createElement('canvas');
   c.width = 1100;
-  c.height = 760;
+  c.height = 820;
   const ctx = c.getContext('2d');
   const zonesCard = $('zonesMapCard');
   const isRed = zonesCard?.classList?.contains('danger-border') || Boolean($('results')?.querySelector('.drone-tile.red'));
@@ -2582,54 +2662,58 @@ async function buildBlock2ZonesCanvas() {
   ctx.font = 'bold 26px system-ui, -apple-system, sans-serif';
   ctx.fillText('🗺️ Kaartweergave probleemgebieden in GPS-cirkel', 24, 42);
 
+  const lat = ($('lat')?.value || '').trim();
+  const lon = ($('lon')?.value || '').trim();
+  const radiusVal = ($('radius')?.value || '1000').trim();
   const zMapEl = $('zonesMap');
-  const drewMap = drawLeafletTilesOntoCanvas(zMapEl, ctx, 24, 60, c.width - 48, 410);
+  let drewMap = drawLeafletTilesOntoCanvas(zMapEl, ctx, 24, 58, c.width - 48, 462);
   if (!drewMap) {
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(24, 60, c.width - 48, 410);
-    ctx.fillStyle = '#475569';
-    ctx.font = '20px system-ui, -apple-system, sans-serif';
-    ctx.fillText('Probleemgebiedenkaart (PDOK Natura 2000 + luchtruim)', 44, 102);
+    drewMap = await drawStaticOsmMap(lat, lon, radiusVal, ctx, 24, 58, c.width - 48, 462, true);
   }
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 58, c.width - 48, 462);
 
-  // Legend & daylight / weather summary
-  const dlText = ($('daylightBox')?.innerText || '').replace(/\s+/g, ' ').trim();
+  // Weather strip (4 tiles)
   const weatherTiles = Array.from(document.querySelectorAll('#weatherStrip .weather-tile')).slice(0, 4);
-  let y = 492;
+  let y = 536;
   if (weatherTiles.length) {
     const gap = 12;
     const tw = (c.width - 48 - gap * 3) / 4;
     weatherTiles.forEach((wt, i) => {
       const x = 24 + i * (tw + gap);
       ctx.fillStyle = '#f4f8fc';
-      ctx.fillRect(x, y, tw, 128);
+      ctx.fillRect(x, y, tw, 146);
       ctx.strokeStyle = '#cbd9e8';
       ctx.lineWidth = 2;
-      ctx.strokeRect(x, y, tw, 128);
+      ctx.strokeRect(x, y, tw, 146);
       const lines = (wt.innerText || '').split('\n').map(s => s.trim()).filter(Boolean);
       ctx.fillStyle = '#0d4f94';
-      ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
-      ctx.fillText(lines[0] || '', x + 10, y + 26);
+      ctx.font = 'bold 19px system-ui, -apple-system, sans-serif';
+      ctx.fillText(lines[0] || '', x + 12, y + 28);
       ctx.fillStyle = '#18344c';
-      ctx.font = '15px system-ui, -apple-system, sans-serif';
-      let ly = y + 50;
+      ctx.font = '15.5px system-ui, -apple-system, sans-serif';
+      let ly = y + 54;
       for (const ln of lines.slice(1, 5)) {
-        ctx.fillText(ln.slice(0, 28), x + 10, ly);
-        ly += 19;
+        ctx.fillText(ln.slice(0, 28), x + 12, ly);
+        ly += 22;
       }
     });
-    y += 144;
+    y += 162;
   }
 
+  // Daylight box
+  const dlText = ($('daylightBox')?.innerText || '').replace(/\s+/g, ' ').trim();
   if (dlText) {
-    ctx.fillStyle = /buiten daglichtvenster/i.test(dlText) ? '#fef2f2' : '#eef9f2';
-    ctx.fillRect(24, y, c.width - 48, 96);
-    ctx.strokeStyle = /buiten daglichtvenster/i.test(dlText) ? '#fca5a5' : '#86efac';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(24, y, c.width - 48, 96);
-    ctx.fillStyle = '#18344c';
+    const isNight = /buiten daglichtvenster/i.test(dlText);
+    ctx.fillStyle = isNight ? '#fef2f2' : '#eef9f2';
+    ctx.fillRect(24, y, c.width - 48, 100);
+    ctx.strokeStyle = isNight ? '#fca5a5' : '#86efac';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(24, y, c.width - 48, 100);
+    ctx.fillStyle = isNight ? '#991b1b' : '#166534';
     ctx.font = '17px system-ui, -apple-system, sans-serif';
-    drawWrappedLines(ctx, dlText, 38, y + 28, c.width - 76, 22, 3);
+    drawWrappedLines(ctx, dlText, 38, y + 30, c.width - 76, 24, 3);
   }
   return c;
 }
@@ -2637,7 +2721,7 @@ async function buildBlock2ZonesCanvas() {
 async function buildBlock3DronesCanvas() {
   const c = document.createElement('canvas');
   c.width = 1100;
-  c.height = 760;
+  c.height = 820;
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, c.width, c.height);
@@ -2653,35 +2737,44 @@ async function buildBlock3DronesCanvas() {
   const cols = 3;
   const gap = 14;
   const cardW = (c.width - 48 - gap * (cols - 1)) / cols;
-  const cardH = 328;
+  const cardH = 358;
 
   for (let i = 0; i < tiles.length; i++) {
     const tile = tiles[i];
     const col = i % cols;
     const row = Math.floor(i / cols);
     const x = 24 + col * (cardW + gap);
-    const y = 62 + row * (cardH + gap);
+    const y = 60 + row * (cardH + gap);
 
     const isRed = tile.classList.contains('red');
     const isOrange = tile.classList.contains('orange');
     const isGreen = tile.classList.contains('green');
+    const isChecked = Boolean(tile.querySelector('.drone-select-cb')?.checked);
+
     ctx.fillStyle = isRed ? '#ffefef' : isOrange ? '#fff6e6' : isGreen ? '#eef9f2' : '#f8fafc';
     ctx.fillRect(x, y, cardW, cardH);
     ctx.strokeStyle = isRed ? '#c62828' : isOrange ? '#c58b28' : isGreen ? '#198a44' : '#cbd5e1';
     ctx.lineWidth = 3;
     ctx.strokeRect(x, y, cardW, cardH);
 
+    // Checkbox badge for selected drone
+    ctx.fillStyle = isChecked ? '#1267bd' : '#e2e8f0';
+    ctx.fillRect(x + 10, y + 10, cardW - 20, 30);
+    ctx.fillStyle = isChecked ? '#ffffff' : '#334155';
+    ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
+    ctx.fillText(isChecked ? '☑ Geselecteerd voor vlucht' : '☐ Niet geselecteerd', x + 18, y + 30);
+
     // Draw drone photo
     const imgEl = tile.querySelector('img.drone-photo');
     const imgSrc = imgEl?.getAttribute('src') || '';
     const img = await loadImageForCanvas(imgSrc);
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(x + 12, y + 12, cardW - 24, 112);
+    ctx.fillRect(x + 10, y + 48, cardW - 20, 108);
     if (img) {
-      const ratio = Math.min((cardW - 36) / img.width, 98 / img.height);
+      const ratio = Math.min((cardW - 36) / img.width, 94 / img.height);
       const iw = img.width * ratio;
       const ih = img.height * ratio;
-      ctx.drawImage(img, x + (cardW - iw) / 2, y + 19 + (98 - ih) / 2, iw, ih);
+      ctx.drawImage(img, x + (cardW - iw) / 2, y + 55 + (94 - ih) / 2, iw, ih);
     }
 
     const name = tile.querySelector('.drone-name')?.textContent?.trim() || '';
@@ -2689,12 +2782,12 @@ async function buildBlock3DronesCanvas() {
     const reason = tile.querySelector('.tile-reason')?.textContent?.trim() || '';
 
     ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 17px system-ui, -apple-system, sans-serif';
-    ctx.fillText(name.slice(0, 28), x + 12, y + 148);
+    ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
+    ctx.fillText(name.slice(0, 26), x + 12, y + 182);
 
     ctx.fillStyle = isRed ? '#9b1c1c' : isOrange ? '#92400e' : '#166534';
-    ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
-    const nextY = drawWrappedLines(ctx, stText, x + 12, y + 170, cardW - 24, 18, 3);
+    ctx.font = 'bold 13.5px system-ui, -apple-system, sans-serif';
+    const nextY = drawWrappedLines(ctx, stText, x + 12, y + 204, cardW - 24, 17, 3);
 
     ctx.fillStyle = '#334155';
     ctx.font = '13px system-ui, -apple-system, sans-serif';
@@ -2703,11 +2796,10 @@ async function buildBlock3DronesCanvas() {
   return c;
 }
 
-
 function renderFlightSummaryCanvas(title, subtitle, sections) {
   const c = document.createElement('canvas');
   c.width = 1100;
-  c.height = 760;
+  c.height = 820;
   const ctx = c.getContext('2d');
 
   ctx.fillStyle = '#ffffff';
@@ -2718,18 +2810,18 @@ function renderFlightSummaryCanvas(title, subtitle, sections) {
 
   ctx.fillStyle = '#0f172a';
   ctx.font = 'bold 26px system-ui, -apple-system, sans-serif';
-  ctx.fillText('⚠️ ' + (title || 'Waarschuwingen, NOTAMs & Natura 2000'), 24, 44);
+  ctx.fillText('⚠️ ' + (title || 'Waarschuwingen, NOTAMs & Natura 2000'), 24, 42);
 
   if (subtitle) {
     ctx.fillStyle = '#0d4f94';
     ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
-    drawWrappedLines(ctx, subtitle, 24, 78, c.width - 48, 24, 2);
+    drawWrappedLines(ctx, subtitle, 24, 76, c.width - 48, 24, 2);
   }
 
-  let y = 132;
+  let y = 128;
   const list = Array.isArray(sections) ? sections : [];
   for (const sec of list) {
-    const boxH = 186;
+    const boxH = 212;
     ctx.fillStyle = sec.bg || '#f8fafc';
     ctx.fillRect(24, y, c.width - 48, boxH);
     ctx.strokeStyle = sec.border || '#cbd5e1';
@@ -2737,12 +2829,12 @@ function renderFlightSummaryCanvas(title, subtitle, sections) {
     ctx.strokeRect(24, y, c.width - 48, boxH);
 
     ctx.fillStyle = sec.titleColor || '#0f172a';
-    ctx.font = 'bold 20px system-ui, -apple-system, sans-serif';
-    ctx.fillText(sec.label || '', 40, y + 34);
+    ctx.font = 'bold 21px system-ui, -apple-system, sans-serif';
+    ctx.fillText(sec.label || '', 40, y + 36);
 
     ctx.fillStyle = '#18344c';
-    ctx.font = '17px system-ui, -apple-system, sans-serif';
-    drawWrappedLines(ctx, sec.value || '', 40, y + 66, c.width - 80, 24, 5);
+    ctx.font = '17.5px system-ui, -apple-system, sans-serif';
+    drawWrappedLines(ctx, sec.value || '', 40, y + 70, c.width - 80, 26, 5);
 
     y += boxH + 16;
   }

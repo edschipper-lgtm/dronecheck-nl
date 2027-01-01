@@ -529,6 +529,7 @@ document.addEventListener('change', (e) => {
 });
 
 // Tegels in "Mijn drones (vliegstatus)"
+window.renderDroneTiles = renderDroneTiles;
 function renderDroneTiles(evaluation = null) {
   const res = $('results');
   if (!res) return;
@@ -924,8 +925,17 @@ function evaluateExternalZoneRisks(lat, lon, radiusMeters) {
   const milNames = milInRange.map(f => f.name).filter(Boolean);
   const airNames = airInRange.map(f => f.icao ? `${f.name} (${f.icao})` : f.name).filter(Boolean);
 
+  // Check overlap with ATZ Teuge (EHTE: 52.2448, 6.0468, ~5 km radius)
+  const distTeuge = distanceMeters(lat, lon, 52.2448, 6.0468);
+  const teugeAtzRadius = 5000;
+  if (distTeuge <= r + teugeAtzRadius) {
+    if (!airNames.some(n => /teuge|ehte/i.test(n))) {
+      airNames.push('ATZ Teuge (EHTE)');
+    }
+  }
+
   const hasMil = milInRange.length > 0;
-  const hasAir = airInRange.length > 0;
+  const hasAir = airNames.length > 0;
 
   return {
     hasMil,

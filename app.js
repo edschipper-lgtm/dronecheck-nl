@@ -616,8 +616,25 @@ function requestGpsLocation(silent = false) {
       setTimeout(() => fitBtn.click(), 60);
     }
   }, () => {
-    if (!silent) alert('GPS-locatie niet beschikbaar. Kies handmatig een locatie.');
-  }, { enableHighAccuracy: true, timeout: 8000 });
+    // Tweede poging met lagere nauwkeurigheid / langere timeout (bijv. binnenshuis of macOS Safari)
+    navigator.geolocation.getCurrentPosition(p => {
+      const lat = p.coords.latitude;
+      const lon = p.coords.longitude;
+      $('lat').value = lat.toFixed(6);
+      $('lon').value = lon.toFixed(6);
+      $('lat').dispatchEvent(new Event('input', { bubbles: true }));
+      $('lon').dispatchEvent(new Event('input', { bubbles: true }));
+      $('lat').dispatchEvent(new Event('change', { bubbles: true }));
+      $('lon').dispatchEvent(new Event('change', { bubbles: true }));
+      reset();
+      updateAddress();
+      if (typeof window.droneMapCenter === 'function') {
+        window.droneMapCenter(lat, lon);
+      }
+    }, () => {
+      if (!silent) alert('GPS-locatie niet beschikbaar. Controleer locatie-instellingen of kies handmatig een locatie.');
+    }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 0 });
+  }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
 }
 
 $('gps').onclick = () => requestGpsLocation(false);
@@ -2388,7 +2405,7 @@ document.getElementById('disclaimerAccept')?.addEventListener('change', () => {
         const cb = document.createElement('input');
         cb.type = 'checkbox';
         cb.className = 'drone-check-input';
-        cb.checked = idx === 0;
+        cb.checked = false;
         const span = document.createElement('span');
         span.textContent = 'Meenemen in check';
         row.appendChild(cb);
@@ -2545,5 +2562,33 @@ startxref
     document.addEventListener('DOMContentLoaded', ready);
   } else {
     ready();
+  }
+})();
+
+
+(function ensureButtonsAndUncheckedDefaults() {
+  const run = () => {
+    const checkBtn = $('check');
+    if (checkBtn && !$('openDronesPageBtn')) {
+      const wrap = document.createElement('div');
+      wrap.className = 'top-nav-bar';
+      wrap.style.cssText = 'justify-content:flex-end;margin:0 0 10px;';
+      wrap.innerHTML = '<button id="openDronesPageBtn" type="button" class="nav-pill-btn">🛸 Mijn Drone's en Certificaten →</button>';
+      checkBtn.parentElement?.insertBefore(wrap, checkBtn);
+    }
+    if (checkBtn && !$('savePdfBtn')) {
+      const pdfBtn = document.createElement('button');
+      pdfBtn.id = 'savePdfBtn';
+      pdfBtn.type = 'button';
+      pdfBtn.className = 'secondary';
+      pdfBtn.textContent = '📄 Bewaar PDF';
+      pdfBtn.style.marginLeft = '8px';
+      checkBtn.insertAdjacentElement('afterend', pdfBtn);
+    }
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', run);
+  } else {
+    run();
   }
 })();

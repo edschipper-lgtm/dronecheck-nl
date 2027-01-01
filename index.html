@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 1.8</title>
+  <title>DroneCheck NL 1.8.1</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -303,7 +303,7 @@
       <div class="header-brand">
         <img class="header-app-icon" src="assets/app-icon.png" alt="DroneCheck NL app-icoon">
         <div class="header-text">
-          <h1><span>DroneCheck NL</span><span class="header-version">versie 1.8</span></h1>
+          <h1><span>DroneCheck NL</span><span class="header-version">versie 1.8.1</span></h1>
           <p>In één oogopslag: vliegen of niet?</p>
           <p class="header-powered">Powered by Ed Schipper fotografie &amp; Aerials</p>
         </div>
@@ -378,7 +378,8 @@
       </div>
 
       <p class="muted">De beoordeling geldt voor dit GPS-punt. Een route of cirkel wordt niet automatisch vrijgegeven.</p>
-      <button id="check" class="mainbtn">🔎 Controleer mijn drones</button>
+      <div class="top-nav-bar" style="justify-content:flex-end;margin:0 0 10px;"><button id="openDronesPageBtn" type="button" class="nav-pill-btn">🛸 Mijn Drone's en Certificaten →</button></div>
+      <button id="check" class="mainbtn">🔎 Controleer mijn drones</button> <button id="savePdfBtn" type="button" class="secondary">📄 Bewaar PDF</button>
       <p id="status">Nog niet gecontroleerd.</p>
     </section>
 

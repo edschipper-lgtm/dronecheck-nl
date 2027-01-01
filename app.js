@@ -2697,6 +2697,52 @@ async function buildBlock3DronesCanvas() {
   return c;
 }
 
+
+function renderFlightSummaryCanvas(title, subtitle, sections) {
+  const c = document.createElement('canvas');
+  c.width = 1100;
+  c.height = 760;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.strokeStyle = '#1267bd';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, c.width - 4, c.height - 4);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 26px system-ui, -apple-system, sans-serif';
+  ctx.fillText('⚠️ ' + (title || 'Waarschuwingen, NOTAMs & Natura 2000'), 24, 44);
+
+  if (subtitle) {
+    ctx.fillStyle = '#0d4f94';
+    ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
+    drawWrappedLines(ctx, subtitle, 24, 78, c.width - 48, 24, 2);
+  }
+
+  let y = 132;
+  const list = Array.isArray(sections) ? sections : [];
+  for (const sec of list) {
+    const boxH = 186;
+    ctx.fillStyle = sec.bg || '#f8fafc';
+    ctx.fillRect(24, y, c.width - 48, boxH);
+    ctx.strokeStyle = sec.border || '#cbd5e1';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(24, y, c.width - 48, boxH);
+
+    ctx.fillStyle = sec.titleColor || '#0f172a';
+    ctx.font = 'bold 20px system-ui, -apple-system, sans-serif';
+    ctx.fillText(sec.label || '', 40, y + 34);
+
+    ctx.fillStyle = '#18344c';
+    ctx.font = '17px system-ui, -apple-system, sans-serif';
+    drawWrappedLines(ctx, sec.value || '', 40, y + 66, c.width - 80, 24, 5);
+
+    y += boxH + 16;
+  }
+  return c;
+}
+
 async function buildBlock4WarningsCanvas() {
   const statusText = ($('status')?.textContent || '').trim();
   const infraText = ($('infraWarning')?.innerText || 'Geen melding').replace(/\s+/g, ' ').trim();

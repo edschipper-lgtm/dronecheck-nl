@@ -2592,3 +2592,90 @@ startxref
     run();
   }
 })();
+
+
+(function fixV19Stability() {
+  const openDisclaimerFallback = () => {
+    const modal = $('disclaimerModal');
+    if (modal) {
+      modal.hidden = false;
+      modal.style.display = 'flex';
+      return;
+    }
+    alert('DroneCheck NL is een hulpmiddel. Je blijft zelf verantwoordelijk voor het controleren van actuele NOTAMs, luchtruimzones en weersomstandigheden.');
+  };
+
+  document.addEventListener('click', (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t) return;
+
+    if (t.closest('#disclaimerBtn')) {
+      if (typeof openDisclaimerModal === 'function') {
+        try { openDisclaimerModal(); } catch (_) { openDisclaimerFallback(); }
+      } else {
+        openDisclaimerFallback();
+      }
+    }
+
+    if (t.closest('#openDronesPageBtn')) {
+      const page2 = document.getElementById('page2DronesCerts');
+      const mainCards = Array.from(document.querySelectorAll('main > .card, main > section:not(#page2DronesCerts)'));
+      if (page2) {
+        mainCards.forEach(el => { el.dataset.prevHidden = el.hidden ? '1' : '0'; el.hidden = true; });
+        page2.hidden = false;
+        page2.style.display = 'block';
+        page2.querySelectorAll('*').forEach(el => {
+          if (el.hidden && !el.closest('.modal') && el.id !== 'manageModal') {
+            el.hidden = false;
+          }
+        });
+        if (typeof renderManageList === 'function') {
+          try { renderManageList(); } catch (_) {}
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    if (t.closest('#backToDroneCheckBtn')) {
+      const page2 = document.getElementById('page2DronesCerts');
+      const mainCards = Array.from(document.querySelectorAll('main > .card, main > section:not(#page2DronesCerts)'));
+      if (page2) {
+        page2.hidden = true;
+        page2.style.display = 'none';
+        mainCards.forEach(el => { el.hidden = el.dataset.prevHidden === '1'; });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+  }, true);
+
+  const onStartup = () => {
+    if (typeof setCurrentDateTimeFields === 'function') {
+      setCurrentDateTimeFields();
+    }
+    const gpsBtn = $('gps');
+    if (gpsBtn) {
+      gpsBtn.onclick = () => {
+        if (typeof requestGpsLocation === 'function') {
+          requestGpsLocation(false);
+        }
+      };
+    }
+    if (typeof requestGpsLocation === 'function') {
+      setTimeout(() => {
+        const latVal = Number($('lat')?.value);
+        const lonVal = Number($('lon')?.value);
+        // Alleen automatisch GPS ophalen als de velden nog leeg zijn of op de oude Amsterdam-standaard staan
+        const isDefaultAmsterdam = Math.abs(latVal - 52.396732) < 0.01 && Math.abs(lonVal - 4.905624) < 0.01;
+        if (!Number.isFinite(latVal) || !Number.isFinite(lonVal) || isDefaultAmsterdam) {
+          requestGpsLocation(true);
+        }
+      }, 400);
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', onStartup);
+  } else {
+    onStartup();
+  }
+})();

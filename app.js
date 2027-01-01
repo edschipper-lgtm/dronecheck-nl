@@ -1196,6 +1196,21 @@ function renderZonesMap(lat, lon, radiusMeters, relevantAreas, infraResult) {
       }).addTo(zonesLayerGroup).bindPopup('🪖 Militair gebied / schietzone (ruimere indicatie — controleer GoDrone/NOTAM)');
     }
   } catch (_) {}
+  // Draw ATZ Teuge (EHTE) circle if within or near search radius
+  try {
+    const dTeuge = distanceMeters(lat, lon, 52.2448, 6.0468);
+    if (dTeuge <= (Number(radiusMeters) || 1000) + 6000) {
+      L.circle([52.2448, 6.0468], {
+        pane: 'airportOverlayPane',
+        radius: 5000,
+        color: '#c62828',
+        weight: 2.5,
+        dashArray: '6,5',
+        fillColor: '#ef4444',
+        fillOpacity: 0.16
+      }).addTo(zonesLayerGroup).bindPopup('<strong>ATZ Teuge (EHTE)</strong><br>Vliegveldverkeersgebied — niet vliegen zonder toestemming/vrijgave.');
+    }
+  } catch (_) {}
   updateExternalMapLinks();
   setTimeout(() => {
     zonesMapInstance.invalidateSize();
@@ -2120,7 +2135,7 @@ $('check').onclick = async () => {
       return true;
     });
     const hasHardAirspaceHit = nonCtrRelevant.length > 0;
-    if (extRisk.hasMil || hasHardAirspaceHit) {
+    if (extRisk.hasMil || extRisk.hasAir || hasHardAirspaceHit) {
       const filteredExtAir = (extRisk.airNames || []).filter(n => !isDamSquareInactive(n));
       const mergedAirNames = filteredExtAir.length
         ? filteredExtAir
@@ -2141,7 +2156,7 @@ $('check').onclick = async () => {
     }
     const zCard = $('zonesMapCard');
     if (zCard) {
-      const hasRedDrone = Boolean($('results')?.querySelector('.drone-tile.red, .drone-card.bad, .drone-card.red, .status.bad, .status.red')) || extRisk.hasMil || hasHardAirspaceHit;
+      const hasRedDrone = Boolean($('results')?.querySelector('.drone-tile.red, .drone-card.bad, .drone-card.red, .status.bad, .status.red')) || extRisk.hasMil || extRisk.hasAir || hasHardAirspaceHit;
       const hasOrangeCtr = !hasRedDrone && evaluation.state === 'orange';
       zCard.classList.toggle('danger-border', hasRedDrone);
       zCard.classList.toggle('warn-border', hasOrangeCtr);

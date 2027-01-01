@@ -1,4 +1,4 @@
-const CACHE = 'dronecheck-v1.8.3';
+const CACHE = 'dronecheck-v1.8.4';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll([
     './',

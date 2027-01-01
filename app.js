@@ -2588,7 +2588,7 @@ async function buildBlock1FlightCanvas(iconImg, logoImg) {
   ctx.strokeRect(2, 2, c.width - 4, c.height - 4);
 
   ctx.fillStyle = '#0f172a';
-  ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
+  ctx.font = 'bold 34px system-ui, -apple-system, sans-serif';
   ctx.fillText('📍 Mijn vlucht', 24, 42);
 
   const lat = ($('lat')?.value || '').trim();
@@ -2609,11 +2609,12 @@ async function buildBlock1FlightCanvas(iconImg, logoImg) {
   ctx.strokeRect(24, 56, c.width - 48, 126);
 
   ctx.fillStyle = '#18344c';
-  ctx.font = 'bold 20px system-ui, -apple-system, sans-serif';
+  ctx.font = 'bold 24px system-ui, -apple-system, sans-serif';
   ctx.fillText(`GPS: ${lat}, ${lon}   ·   Hoogte: ${heightVal || '-'} m   ·   Straal: ${Number(radiusVal) >= 1000 ? (Number(radiusVal)/1000) + ' km' : radiusVal + ' m'}`, 38, 86);
-  ctx.font = '18px system-ui, -apple-system, sans-serif';
+  ctx.font = '22px system-ui, -apple-system, sans-serif';
   ctx.fillText(`Datum/tijd: ${dateVal} ${hourVal}:${minVal}`, 38, 114);
-  drawWrappedLines(ctx, `Adres: ${addr || '-'}`, 38, 142, c.width - 76, 22, 2);
+  ctx.font = '21px system-ui, -apple-system, sans-serif';
+  drawWrappedLines(ctx, `Adres: ${addr || '-'}`, 38, 144, c.width - 76, 25, 2);
 
   // Map
   const mapEl = $('map');
@@ -2633,7 +2634,7 @@ async function buildBlock1FlightCanvas(iconImg, logoImg) {
   ctx.strokeRect(24, 734, c.width - 48, 62);
 
   ctx.fillStyle = discChecked ? '#166534' : '#92400e';
-  ctx.font = 'bold 20px system-ui, -apple-system, sans-serif';
+  ctx.font = 'bold 23px system-ui, -apple-system, sans-serif';
   ctx.fillText(
     discChecked
       ? '☑ Eigen controle bevestigd — piloot is zelf verantwoordelijk (geen aansprakelijkheid DroneCheck NL)'
@@ -2659,7 +2660,7 @@ async function buildBlock2ZonesCanvas() {
   ctx.strokeRect(3, 3, c.width - 6, c.height - 6);
 
   ctx.fillStyle = '#0f172a';
-  ctx.font = 'bold 26px system-ui, -apple-system, sans-serif';
+  ctx.font = 'bold 32px system-ui, -apple-system, sans-serif';
   ctx.fillText('🗺️ Kaartweergave probleemgebieden in GPS-cirkel', 24, 42);
 
   const lat = ($('lat')?.value || '').trim();
@@ -2689,10 +2690,10 @@ async function buildBlock2ZonesCanvas() {
       ctx.strokeRect(x, y, tw, 146);
       const lines = (wt.innerText || '').split('\n').map(s => s.trim()).filter(Boolean);
       ctx.fillStyle = '#0d4f94';
-      ctx.font = 'bold 19px system-ui, -apple-system, sans-serif';
+      ctx.font = 'bold 23px system-ui, -apple-system, sans-serif';
       ctx.fillText(lines[0] || '', x + 12, y + 28);
       ctx.fillStyle = '#18344c';
-      ctx.font = '15.5px system-ui, -apple-system, sans-serif';
+      ctx.font = '19px system-ui, -apple-system, sans-serif';
       let ly = y + 54;
       for (const ln of lines.slice(1, 5)) {
         ctx.fillText(ln.slice(0, 28), x + 12, ly);
@@ -2712,7 +2713,7 @@ async function buildBlock2ZonesCanvas() {
     ctx.lineWidth = 2.5;
     ctx.strokeRect(24, y, c.width - 48, 100);
     ctx.fillStyle = isNight ? '#991b1b' : '#166534';
-    ctx.font = '17px system-ui, -apple-system, sans-serif';
+    ctx.font = '21px system-ui, -apple-system, sans-serif';
     drawWrappedLines(ctx, dlText, 38, y + 30, c.width - 76, 24, 3);
   }
   return c;
@@ -2730,7 +2731,7 @@ async function buildBlock3DronesCanvas() {
   ctx.strokeRect(2, 2, c.width - 4, c.height - 4);
 
   ctx.fillStyle = '#0f172a';
-  ctx.font = 'bold 26px system-ui, -apple-system, sans-serif';
+  ctx.font = 'bold 32px system-ui, -apple-system, sans-serif';
   ctx.fillText('🚦 Mijn drones (vliegstatus)', 24, 42);
 
   const tiles = Array.from(document.querySelectorAll('#results .drone-tile')).slice(0, 6);
@@ -2761,7 +2762,7 @@ async function buildBlock3DronesCanvas() {
     ctx.fillStyle = isChecked ? '#1267bd' : '#e2e8f0';
     ctx.fillRect(x + 10, y + 10, cardW - 20, 30);
     ctx.fillStyle = isChecked ? '#ffffff' : '#334155';
-    ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
+    ctx.font = 'bold 17px system-ui, -apple-system, sans-serif';
     ctx.fillText(isChecked ? '☑ Geselecteerd voor vlucht' : '☐ Niet geselecteerd', x + 18, y + 30);
 
     // Draw drone photo
@@ -2782,15 +2783,15 @@ async function buildBlock3DronesCanvas() {
     const reason = tile.querySelector('.tile-reason')?.textContent?.trim() || '';
 
     ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
+    ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
     ctx.fillText(name.slice(0, 26), x + 12, y + 182);
 
     ctx.fillStyle = isRed ? '#9b1c1c' : isOrange ? '#92400e' : '#166534';
-    ctx.font = 'bold 13.5px system-ui, -apple-system, sans-serif';
+    ctx.font = 'bold 17px system-ui, -apple-system, sans-serif';
     const nextY = drawWrappedLines(ctx, stText, x + 12, y + 204, cardW - 24, 17, 3);
 
     ctx.fillStyle = '#334155';
-    ctx.font = '13px system-ui, -apple-system, sans-serif';
+    ctx.font = '16.5px system-ui, -apple-system, sans-serif';
     drawWrappedLines(ctx, reason, x + 12, nextY + 6, cardW - 24, 16, 5);
   }
   return c;
@@ -2809,12 +2810,12 @@ function renderFlightSummaryCanvas(title, subtitle, sections) {
   ctx.strokeRect(2, 2, c.width - 4, c.height - 4);
 
   ctx.fillStyle = '#0f172a';
-  ctx.font = 'bold 26px system-ui, -apple-system, sans-serif';
+  ctx.font = 'bold 32px system-ui, -apple-system, sans-serif';
   ctx.fillText('⚠️ ' + (title || 'Waarschuwingen, NOTAMs & Natura 2000'), 24, 42);
 
   if (subtitle) {
     ctx.fillStyle = '#0d4f94';
-    ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
+    ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
     drawWrappedLines(ctx, subtitle, 24, 76, c.width - 48, 24, 2);
   }
 
@@ -2829,11 +2830,11 @@ function renderFlightSummaryCanvas(title, subtitle, sections) {
     ctx.strokeRect(24, y, c.width - 48, boxH);
 
     ctx.fillStyle = sec.titleColor || '#0f172a';
-    ctx.font = 'bold 21px system-ui, -apple-system, sans-serif';
+    ctx.font = 'bold 25px system-ui, -apple-system, sans-serif';
     ctx.fillText(sec.label || '', 40, y + 36);
 
     ctx.fillStyle = '#18344c';
-    ctx.font = '17.5px system-ui, -apple-system, sans-serif';
+    ctx.font = '21.5px system-ui, -apple-system, sans-serif';
     drawWrappedLines(ctx, sec.value || '', 40, y + 70, c.width - 80, 26, 5);
 
     y += boxH + 16;
@@ -2911,7 +2912,7 @@ async function exportFlightToPdfA4() {
     pdf.setTextColor(255, 255, 255);
     pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(13.5);
-    pdf.text('DroneCheck NL  v1.8.6', margin + 20, 10.5);
+    pdf.text('DroneCheck NL  v1.8.7', margin + 20, 10.5);
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(8.5);
     pdf.text('In één oogopslag: vliegen of niet?  ·  Powered by Ed Schipper fotografie & Aerials', margin + 20, 16.5);
@@ -2973,7 +2974,7 @@ async function exportFlightToPdfA4() {
     }
 
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-    const filename = `dronecheck-nl-vlucht-v1.8.6-${stamp}.pdf`;
+    const filename = `dronecheck-nl-vlucht-v1.8.7-${stamp}.pdf`;
     pdf.save(filename);
 
     if (statusEl) statusEl.textContent = `PDF opgeslagen in Downloads: ${filename}`;

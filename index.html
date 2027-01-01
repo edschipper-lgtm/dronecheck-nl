@@ -7,7 +7,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="assets/app-icon.png">
   <link rel="apple-touch-icon" href="assets/app-icon.png">
-  <title>DroneCheck NL 1.8.1</title>
+  <title>DroneCheck NL 1.8.2</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -287,6 +287,12 @@
       display: block;
     }
     .buienradar-note { margin: 8px 0 0; font-size: 12px; color: #486581; text-align: center; }
+  
+    .drone-select-wrap { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; cursor: pointer; user-select: none; margin-bottom: 2px; }
+    .drone-select-cb { width: 18px; height: 18px; accent-color: #1267bd; cursor: pointer; }
+    .drone-select-wrap.input-error { color: #c62828; }
+    .drone-select-cb.input-error { outline: 2px solid #c62828; outline-offset: 2px; border-radius: 3px; }
+    .card.input-error, section.input-error { border: 2px solid #c62828 !important; box-shadow: 0 0 0 3px rgba(198,40,40,0.16) !important; }
   </style>
 </head>
 <body>
@@ -295,7 +301,7 @@
       <div class="header-brand">
         <img class="header-app-icon" src="assets/app-icon.png" alt="DroneCheck NL app-icoon">
         <div class="header-text">
-          <h1><span>DroneCheck NL</span><span class="header-version">versie 1.8.1</span></h1>
+          <h1><span>DroneCheck NL</span><span class="header-version">versie 1.8.2</span></h1>
           <p>In één oogopslag: vliegen of niet?</p>
           <p class="header-powered">Powered by Ed Schipper fotografie &amp; Aerials</p>
         </div>
@@ -510,7 +516,7 @@
     <div class="modal">
       <h3 id="rdwTitle">🪪 RDW Exploitantnummer wijzigen</h3>
       <label>Exploitantnummer (verplicht)
-        <input id="rdwInput" type="text" placeholder="Bijv. NLDtzak53e2udlf5-g07" required>
+        <input id="rdwInput" type="text" placeholder="Bijv. NLDabc123def456-x99" required>
       </label>
       <label style="margin-top:10px;">Einddatum / geldig tot (verplicht)
         <input id="rdwExpiryInput" type="date" required>

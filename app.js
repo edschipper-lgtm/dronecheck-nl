@@ -502,6 +502,32 @@ function renderManageList() {
   });
 }
 
+// Geselecteerde drones voor de vluchtcheck (standaard allemaal uit)
+const selectedDroneNames = new Set();
+
+function clearDroneSelectErrors() {
+  const res = $('results');
+  const card = res ? res.closest('.card, section') : null;
+  if (card) card.classList.remove('input-error');
+  document.querySelectorAll('.drone-select-cb.input-error, .drone-select-wrap.input-error').forEach(el => {
+    el.classList.remove('input-error');
+  });
+}
+
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t && t.classList && t.classList.contains('drone-select-cb')) {
+    const name = t.getAttribute('data-drone-name');
+    if (name) {
+      if (t.checked) selectedDroneNames.add(name);
+      else selectedDroneNames.delete(name);
+    }
+    if (selectedDroneNames.size > 0) {
+      clearDroneSelectErrors();
+    }
+  }
+});
+
 // Tegels in "Mijn drones (vliegstatus)"
 function renderDroneTiles(evaluation = null) {
   const res = $('results');
@@ -516,7 +542,12 @@ function renderDroneTiles(evaluation = null) {
     const dot = evaluation ? evaluation.icon : '⏳';
     const labelText = evaluation ? evaluation.labelText : 'NOG NIET GECONTROLEERD';
     const reason = evaluation ? evaluation.reason : 'Klik op "Controleer mijn drones" voor een check.';
-    return `<article class="drone-tile ${state}">
+    const isSelected = typeof selectedDroneNames !== 'undefined' && selectedDroneNames.has(d.name);
+    return `<article class="drone-tile ${state}" data-drone-name="${escapeHtml(d.name)}">
+      <label class="drone-select-wrap">
+        <input type="checkbox" class="drone-select-cb" data-drone-name="${escapeHtml(d.name)}" ${isSelected ? 'checked' : ''}>
+        <span>Selecteer voor check</span>
+      </label>
       <div class="drone-photo-wrap">
         <img class="drone-photo" src="${escapeHtml(img)}" alt="${escapeHtml(d.name)}">
       </div>
@@ -1890,6 +1921,20 @@ $('check').onclick = async () => {
     return;
   }
   heightEl.classList.remove('input-error');
+  const checkedDrones = Array.from(document.querySelectorAll('.drone-select-cb:checked'));
+  if (checkedDrones.length === 0) {
+    const resEl = $('results');
+    const statusCard = resEl ? resEl.closest('.card, section') : null;
+    if (statusCard) {
+      statusCard.classList.add('input-error');
+      statusCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    document.querySelectorAll('.drone-select-cb').forEach(cb => cb.classList.add('input-error'));
+    document.querySelectorAll('.drone-select-wrap').forEach(w => w.classList.add('input-error'));
+    $('status').textContent = 'Selecteer eerst minimaal 1 drone bij "Mijn drones (vliegstatus)".';
+    return;
+  }
+  clearDroneSelectErrors();
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || !$('when').value) {
     $('status').textContent = 'Vul eerst een geldige locatie, datum en tijd in.';
     return;

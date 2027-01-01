@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 1.7</title>
+  <title>DroneCheck NL 1.7.1</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -285,6 +285,11 @@
       display: block;
     }
     .buienradar-note { margin: 8px 0 0; font-size: 12px; color: #486581; text-align: center; }
+  
+    .top-nav-bar { display: flex; justify-content: flex-end; gap: 10px; margin: 0 0 12px; flex-wrap: wrap; }
+    .nav-pill-btn { background: #ffffff; color: #0d4f94; border: 1.5px solid #9cc3e8; border-radius: 999px; padding: 8px 16px; font-size: 13.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .nav-pill-btn:hover { background: #e8f2fc; border-color: #1267bd; }
+
   </style>
 </head>
 <body>
@@ -293,7 +298,7 @@
       <div class="header-brand">
         <img class="header-app-icon" src="assets/app-icon.png" alt="DroneCheck NL app-icoon">
         <div class="header-text">
-          <h1><span>DroneCheck NL</span><span class="header-version">versie 1.7</span></h1>
+          <h1><span>DroneCheck NL</span><span class="header-version">versie 1.7.1</span></h1>
           <p>In één oogopslag: vliegen of niet?</p>
           <p class="header-powered">Powered by Ed Schipper fotografie &amp; Aerials</p>
         </div>
@@ -409,7 +414,7 @@
     </section>
 
     <section class="card">
-      <h2>🚁 Mijn Drone's en Certificaten</h2>
+      <h2>🛸 Mijn Drone's en Certificaten</h2>
 
       <div class="rdw-box">
         <div>
@@ -451,7 +456,7 @@
   <!-- Pop-up: Drones toevoegen of verwijderen -->
   <div id="manageModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="manageTitle">
     <div class="modal">
-      <h3 id="manageTitle">🚁 Mijn Drone's toevoegen of verwijderen</h3>
+      <h3 id="manageTitle">🛸 Mijn Drone's toevoegen of verwijderen</h3>
       <div id="manageList" class="modal-list"></div>
       <hr style="border:0;border-top:1px solid #d7e0e8;margin:14px 0">
       <h4 style="margin:0 0 8px">Nieuwe drone toevoegen</h4>

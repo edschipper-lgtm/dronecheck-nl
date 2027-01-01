@@ -2318,3 +2318,80 @@ document.getElementById('disclaimerAccept')?.addEventListener('change', () => {
   if (cb && cb.checked && wrap) wrap.classList.remove('input-error');
 });
 
+
+
+(function initDronesCertsPageV171() {
+  const setup = () => {
+    // Find the existing "Mijn Drone's en Certificaten" card
+    const headings = Array.from(document.querySelectorAll('h2, h3, .section-title, .card-title'));
+    const targetHeading = headings.find(el => /mijn drone.?s en certificaten/i.test(el.textContent || ''));
+    const sectionCard = targetHeading ? targetHeading.closest('.card, section') : null;
+    if (!sectionCard || !sectionCard.parentElement) return;
+
+    const mainEl = sectionCard.parentElement;
+
+    // Create top navigation bar on main page (Mijn vlucht)
+    if (!document.getElementById('openDronesPageBtn')) {
+      const topNav = document.createElement('div');
+      topNav.id = 'mainTopNavBar';
+      topNav.className = 'top-nav-bar';
+      topNav.innerHTML = '<button id="openDronesPageBtn" type="button" class="nav-pill-btn">🛸 Mijn Drone's en Certificaten →</button>';
+      mainEl.insertBefore(topNav, mainEl.firstChild);
+    }
+
+    // Wrap the existing sectionCard in #page2DronesCerts so ALL inner elements
+    // (RDW EXPLOITANTNUMMER, drones, PDF certificates, modals/buttons) stay 100% intact
+    let page2 = document.getElementById('page2DronesCerts');
+    if (!page2) {
+      page2 = document.createElement('section');
+      page2.id = 'page2DronesCerts';
+      page2.hidden = true;
+
+      const backBar = document.createElement('div');
+      backBar.className = 'top-nav-bar';
+      backBar.style.justifyContent = 'flex-start';
+      backBar.innerHTML = '<button id="backToFlightBtn" type="button" class="nav-pill-btn">← Terug naar Mijn vlucht</button>';
+
+      mainEl.insertBefore(page2, sectionCard);
+      page2.appendChild(backBar);
+      page2.appendChild(sectionCard);
+    }
+
+    const showPage2 = () => {
+      Array.from(mainEl.children).forEach(el => {
+        if (el.id === 'page2DronesCerts') return;
+        el.dataset.v171Hidden = el.hidden ? '1' : '0';
+        el.hidden = true;
+      });
+      page2.hidden = false;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    const showPage1 = () => {
+      page2.hidden = true;
+      Array.from(mainEl.children).forEach(el => {
+        if (el.id === 'page2DronesCerts') return;
+        el.hidden = el.dataset.v171Hidden === '1';
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    document.addEventListener('click', (e) => {
+      const t = e.target instanceof Element ? e.target : null;
+      if (!t) return;
+      if (t.closest('#openDronesPageBtn')) {
+        e.preventDefault();
+        showPage2();
+      } else if (t.closest('#backToFlightBtn')) {
+        e.preventDefault();
+        showPage1();
+      }
+    });
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setup);
+  } else {
+    setup();
+  }
+})();

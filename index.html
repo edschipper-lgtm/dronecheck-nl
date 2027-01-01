@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>DroneCheck NL 1.7</title>
+  <link rel="icon" type="image/png" href="assets/app-icon.png">
+  <link rel="apple-touch-icon" href="assets/app-icon.png">
+  <title>DroneCheck NL 1.8.1</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -293,7 +295,7 @@
       <div class="header-brand">
         <img class="header-app-icon" src="assets/app-icon.png" alt="DroneCheck NL app-icoon">
         <div class="header-text">
-          <h1><span>DroneCheck NL</span><span class="header-version">versie 1.7</span></h1>
+          <h1><span>DroneCheck NL</span><span class="header-version">versie 1.8.1</span></h1>
           <p>In één oogopslag: vliegen of niet?</p>
           <p class="header-powered">Powered by Ed Schipper fotografie &amp; Aerials</p>
         </div>
@@ -304,6 +306,12 @@
 
   <main>
   <div id="pageFlight">
+    <section class="card" style="text-align:center;">
+      <button id="btnGoDrones" type="button" style="width:100%;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:16px;padding:14px 18px;">
+        <svg class="drone-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-right:6px;" aria-hidden="true"><circle cx="5" cy="5" r="3"></circle><circle cx="19" cy="5" r="3"></circle><circle cx="5" cy="19" r="3"></circle><circle cx="19" cy="19" r="3"></circle><path d="M7.1 7.1l9.8 9.8"></path><path d="M16.9 7.1l-9.8 9.8"></path><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"></rect></svg><span>Mijn Drone's en Certificaten</span>
+      </button>
+    </section>
+
     <section class="card">
       <h2>📍 Mijn vlucht</h2>
       <div class="gps-disclaimer-row">
@@ -408,14 +416,7 @@
 
       <p class="muted">🟢 Geen bekende overlap (check NOTAMs / CTR Zone 3) · 🔴 Bevestigd/mogelijk niet toegestaan · 🟠 Onvolledige controle.</p>
     </section>
-
-    <section class="card" style="text-align:center;">
-      <button id="btnGoDrones" type="button" style="width:100%;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:16px;padding:14px 18px;">
-        <svg class="drone-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-right:6px;" aria-hidden="true"><circle cx="5" cy="5" r="3"></circle><circle cx="19" cy="5" r="3"></circle><circle cx="5" cy="19" r="3"></circle><circle cx="19" cy="19" r="3"></circle><path d="M7.1 7.1l9.8 9.8"></path><path d="M16.9 7.1l-9.8 9.8"></path><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"></rect></svg><span>Mijn Drone's en Certificaten</span>
-      </button>
-    </section>
-
-    <section class="card">
+<section class="card">
       <details>
         <summary>📋 Meer informatie en officiële controles</summary>
         <div id="details">Voer eerst de controle uit.</div>

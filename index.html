@@ -5,11 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/app-icon.png?v=1.6">
-  <link rel="icon" type="image/png" sizes="192x192" href="assets/app-icon.png?v=1.6">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/app-icon.png?v=1.6">
-  <link rel="shortcut icon" href="assets/app-icon.png?v=1.6">
-  <title>DroneCheck NL 1.6</title>
+  <title>DroneCheck NL 1.7</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -289,35 +285,6 @@
       display: block;
     }
     .buienradar-note { margin: 8px 0 0; font-size: 12px; color: #486581; text-align: center; }
-    .page-view[hidden] { display: none !important; }
-    .subpage-topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
-      flex-wrap: wrap;
-    }
-    .subpage-nav-bar {
-      display: flex;
-      justify-content: flex-end;
-      margin: 12px 0 6px;
-    }
-    .top-certs-bar {
-      display: flex;
-      justify-content: flex-end;
-      margin: 10px 0 4px;
-    }
-    .top-certs-bar.hidden-on-certs {
-      display: none !important;
-    }
-    .drone-mini-icon {
-      width: 22px;
-      height: 22px;
-      object-fit: contain;
-      vertical-align: middle;
-      display: inline-block;
-    }
   </style>
 </head>
 <body>
@@ -326,7 +293,7 @@
       <div class="header-brand">
         <img class="header-app-icon" src="assets/app-icon.png" alt="DroneCheck NL app-icoon">
         <div class="header-text">
-          <h1><span>DroneCheck NL</span><span class="header-version">versie 1.6</span></h1>
+          <h1><span>DroneCheck NL</span><span class="header-version">versie 1.7</span></h1>
           <p>In één oogopslag: vliegen of niet?</p>
           <p class="header-powered">Powered by Ed Schipper fotografie &amp; Aerials</p>
         </div>
@@ -336,9 +303,6 @@
   </header>
 
   <main>
-    <div id="topCertsNavBar" class="top-certs-bar">
-      <button id="openCertsPageBtn" type="button" class="secondary"><img class="drone-mini-icon" src="assets/drones/neo.png" alt=""> Mijn drones en certificaten →</button>
-    </div>
     <section class="card">
       <h2>📍 Mijn vlucht</h2>
       <div class="gps-disclaimer-row">
@@ -444,36 +408,29 @@
       <p class="muted">🟢 Geen bekende overlap (check NOTAMs / CTR Zone 3) · 🔴 Bevestigd/mogelijk niet toegestaan · 🟠 Onvolledige controle.</p>
     </section>
 
+    <section class="card">
+      <h2>🚁 Mijn Drone's en Certificaten</h2>
 
-
-    <div id="view-drones-certs" class="page-view" hidden>
-      <section class="card">
-        <div class="subpage-topbar">
-          <h2 style="margin:0;display:inline-flex;align-items:center;gap:8px;"><img class="drone-mini-icon" src="assets/drones/neo.png" alt=""> Mijn drones en certificaten</h2>
-          <button id="backToDroneCheckBtn" type="button">← Terug naar DroneCheck</button>
+      <div class="rdw-box">
+        <div>
+          <div style="font-size:12px;font-weight:700;color:#1267bd;text-transform:uppercase;">RDW Exploitantnummer</div>
+          <div id="rdwDisplay" style="font-size:17px;font-weight:700;margin-top:2px;">Niet ingesteld</div>
         </div>
+        <button id="editRdwBtn" type="button" class="secondary">✏️ Wijzigen</button>
+      </div>
 
-        <div class="rdw-box">
-          <div>
-            <div style="font-size:12px;font-weight:700;color:#1267bd;text-transform:uppercase;">RDW Exploitantnummer</div>
-            <div id="rdwDisplay" style="font-size:17px;font-weight:700;margin-top:2px;">Niet ingesteld</div>
-          </div>
-          <button id="editRdwBtn" type="button" class="secondary">✏️ Wijzigen</button>
-        </div>
+      <div id="ownedDroneTiles" class="tile-grid"></div>
 
-        <div id="ownedDroneTiles" class="tile-grid"></div>
+      <div style="margin-top:14px;">
+        <button id="openManageModal" type="button" class="secondary">➕ / 🗑️ Toevoegen / verwijderen</button>
+      </div>
 
-        <div style="margin-top:14px;">
-          <button id="openManageModal" type="button" class="secondary">➕ / 🗑️ Toevoegen / verwijderen</button>
-        </div>
+      <hr style="border:0;border-top:1px solid #e2eaf2;margin:18px 0;">
 
-        <hr style="border:0;border-top:1px solid #e2eaf2;margin:18px 0;">
-
-        <h3>📄 Certificaten &amp; bevoegdheden (PDF)</h3>
-        <p class="muted">Upload en beheer je A1/A3, A2 en overige dronecertificaten als PDF. PDF's worden lokaal in je browser opgeslagen.</p>
-        <div id="certsGrid" class="cert-grid"></div>
-      </section>
-    </div>
+      <h3>📄 Certificaten &amp; bevoegdheden (PDF)</h3>
+      <p class="muted">Upload en beheer je A1/A3, A2 en overige dronecertificaten als PDF. PDF's worden lokaal in je browser opgeslagen.</p>
+      <div id="certsGrid" class="cert-grid"></div>
+    </section>
 
     <section class="card">
       <details>

@@ -1711,6 +1711,9 @@ async function fetchAndRenderWeather4h(lat, lon, whenValue) {
         'neo 2': 10.7,
         'neo': 8.0
       };
+      const statusBannerText = (($('status')?.textContent || '') + ' ' + (resultsEl.textContent || '')).toLowerCase();
+      const globalAirfieldHit = /atz\s*teuge|teuge|vliegveld|luchtvaartterrein|militair/i.test(statusBannerText);
+
       const cards = Array.from(resultsEl.children || []);
       cards.forEach(tile => {
         if (!tile || tile.nodeType !== 1) return;
@@ -1719,10 +1722,12 @@ async function fetchAndRenderWeather4h(lat, lon, whenValue) {
         for (const [k, v] of Object.entries(windLimits)) {
           if (text.includes(k)) { limit = v; break; }
         }
-        const effectiveWind = Math.max(layerWind, Number(slice[0].wind20 ?? 0));
         const exceededByLayer = layerWind > limit;
         const exceededBySurface = Number(slice[0].wind20 ?? 0) > limit;
-        if (exceededByLayer || exceededBySurface) {
+        const windExceeded = exceededByLayer || exceededBySurface;
+        const tileAirfieldHit = /atz\s*teuge|teuge|vliegveld|luchtvaartterrein|militair/i.test(text) || globalAirfieldHit;
+
+        if (windExceeded || tileAirfieldHit) {
           const usedWind = exceededByLayer ? layerWind : Number(slice[0].wind20 ?? 0);
           const usedLabel = exceededByLayer ? layerLabel : '10m';
           tile.classList.remove('green', 'orange', 'ok', 'warn', 'amber');
@@ -1732,7 +1737,13 @@ async function fetchAndRenderWeather4h(lat, lon, whenValue) {
 
           const statusEl = tile.querySelector('.tile-status, .status, .badge, .vliegstatus, [data-status]');
           if (statusEl) {
-            statusEl.textContent = `🔴 WIND TE HOOG (${usedLabel}: ${usedWind.toFixed(1)} m/s)`;
+            if (windExceeded && tileAirfieldHit) {
+              statusEl.textContent = `🔴 NIET TOEGESTAAN — WIND TE HOOG (${usedLabel}: ${usedWind.toFixed(1)} m/s) & VLIEGVELD`;
+            } else if (windExceeded) {
+              statusEl.textContent = `🔴 WIND TE HOOG (${usedLabel}: ${usedWind.toFixed(1)} m/s)`;
+            } else {
+              statusEl.textContent = `🔴 NIET TOEGESTAAN — VLIEGVELD / ATZ TEUGE`;
+            }
             statusEl.style.setProperty('color', '#9b1c1c', 'important');
           }
 
@@ -1743,7 +1754,14 @@ async function fetchAndRenderWeather4h(lat, lon, whenValue) {
             warnEl.style.cssText = 'margin-top:8px;padding:6px 8px;border-radius:8px;background:#c62828;color:#ffffff;font-size:11.5px;font-weight:700;line-height:1.3;';
             tile.appendChild(warnEl);
           }
-          warnEl.textContent = `⚠️ Verwachte wind op ${usedLabel} (${usedWind.toFixed(1)} m/s) overschrijdt max (${limit.toFixed(1)} m/s).`;
+          const msgs = [];
+          if (windExceeded) {
+            msgs.push(`Verwachte wind op ${usedLabel} (${usedWind.toFixed(1)} m/s) overschrijdt max (${limit.toFixed(1)} m/s).`);
+          }
+          if (tileAirfieldHit) {
+            msgs.push('Zoekcirkel overlapt met vliegveld / luchtvaartterrein (o.a. ATZ Teuge) — niet vliegen zonder vrijgave.');
+          }
+          warnEl.textContent = '⚠️ ' + msgs.join(' ');
         }
       });
     })();
@@ -2300,60 +2318,3 @@ document.getElementById('disclaimerAccept')?.addEventListener('change', () => {
   if (cb && cb.checked && wrap) wrap.classList.remove('input-error');
 });
 
-(function initDroneCheckSubpage() {
-  const certsView = document.getElementById('view-drones-certs');
-  if (!certsView) return;
-
-  const mainEl = document.querySelector('main');
-  const mainSections = mainEl
-    ? Array.from(mainEl.children).filter(el => el !== certsView)
-    : [];
-
-  const topNavBar = document.getElementById('topCertsNavBar');
-  function setActivePage(page, updateHash = true) {
-    const showCerts = page === 'certs';
-    mainSections.forEach(el => {
-      if (el === topNavBar) {
-        el.classList.toggle('hidden-on-certs', showCerts);
-        el.hidden = false;
-      } else {
-        el.hidden = showCerts;
-      }
-    });
-    certsView.hidden = !showCerts;
-
-    if (updateHash) {
-      const targetHash = showCerts ? '#certs' : '#check';
-      if (window.location.hash !== targetHash) {
-        history.pushState({ page }, '', targetHash);
-      }
-    }
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  }
-
-  document.addEventListener('click', e => {
-    const target = e.target instanceof Element ? e.target : null;
-    if (!target) return;
-
-    if (target.closest('#openCertsPageBtn')) {
-      e.preventDefault();
-      setActivePage('certs', true);
-      return;
-    }
-
-    if (target.closest('#backToDroneCheckBtn')) {
-      e.preventDefault();
-      setActivePage('check', true);
-    }
-  });
-
-  window.addEventListener('popstate', () => {
-    setActivePage(window.location.hash === '#certs' ? 'certs' : 'check', false);
-  });
-
-  if (window.location.hash === '#certs') {
-    setActivePage('certs', false);
-  } else {
-    setActivePage('check', false);
-  }
-})();

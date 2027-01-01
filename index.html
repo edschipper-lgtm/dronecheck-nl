@@ -7,7 +7,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="assets/app-icon.png">
   <link rel="apple-touch-icon" href="assets/app-icon.png">
-  <title>DroneCheck NL 1.8.4</title>
+  <title>DroneCheck NL 1.8.5</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -301,7 +301,7 @@
       <div class="header-brand">
         <img class="header-app-icon" src="assets/app-icon.png" alt="DroneCheck NL app-icoon">
         <div class="header-text">
-          <h1><span>DroneCheck NL</span><span class="header-version">versie 1.8.4</span></h1>
+          <h1><span>DroneCheck NL</span><span class="header-version">versie 1.8.5</span></h1>
           <p>In één oogopslag: vliegen of niet?</p>
           <p class="header-powered">Powered by Ed Schipper fotografie &amp; Aerials</p>
         </div>
@@ -384,6 +384,7 @@
 
       <p class="muted">De beoordeling geldt voor dit GPS-punt. Een route of cirkel wordt niet automatisch vrijgegeven.</p>
       <button id="check" class="mainbtn">🔎 Controleer mijn drones</button>
+      <button id="savePdfBtn" type="button" class="mainbtn">📄 sla mijn vlucht op in een PDF</button>
       <p id="status">Nog niet gecontroleerd.</p>
     </section>
 
@@ -579,6 +580,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="app.js?v=59"></script>
   <script src="map.js?v=59"></script>
   <div id="extMapModal" class="ext-modal" hidden role="dialog" aria-modal="true" aria-labelledby="extMapModalTitle">

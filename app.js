@@ -2467,6 +2467,12 @@ function drawLeafletTilesOntoCanvas(mapContainerEl, targetCtx, dx, dy, dw, dh) {
     const tw = tile.offsetWidth || 256;
     const th = tile.offsetHeight || 256;
     try {
+      // Test op een los 1x1 canvas of deze tegel CORS-schoon is (voorkomt 'The operation is insecure' in Safari)
+      const tCan = document.createElement('canvas');
+      tCan.width = 1; tCan.height = 1;
+      const tCtx = tCan.getContext('2d');
+      tCtx.drawImage(tile, 0, 0, 1, 1);
+      tCan.toDataURL(); // gooit SecurityError als de tegel het canvas taint
       targetCtx.drawImage(tile, dx + left * scaleX, dy + top * scaleY, tw * scaleX, th * scaleY);
       drewAny = true;
     } catch (_) {}
@@ -2862,7 +2868,16 @@ async function exportFlightToPdfA4() {
       const dy = s.y + (rowH - dh) / 2;
       pdf.setDrawColor(203, 213, 225);
       pdf.rect(s.x, s.y, colW, rowH);
-      pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', dx, dy, dw, dh, undefined, 'FAST');
+      try {
+        pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', dx, dy, dw, dh, undefined, 'FAST');
+      } catch (taintErr) {
+        pdf.setFillColor(244, 248, 252);
+        pdf.rect(dx, dy, dw, dh, 'F');
+        pdf.setTextColor(15, 23, 42);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(9);
+        pdf.text('Kaartblok kon door browser-CORS niet worden geexporteerd.', dx + 4, dy + 10);
+      }
     }
 
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');

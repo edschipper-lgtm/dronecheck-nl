@@ -3038,11 +3038,11 @@ async function exportFlightToPdfA4() {
     const margin = 4;
 
     // App-stijl header op de PDF (met icoon, titel, versie 1.8.6, subtitel en logo)
-    const iconImg = await loadImageForCanvas('assets/app-icon.png?v=187');
+    const iconImg = await loadImageForCanvas('assets/app-icon.png?v=217');
     const logoImg = await loadImageForCanvas('assets/logo.png');
 
-    const gridTop = (typeof window.renderReportHeaderV216 === 'function')
-      ? window.renderReportHeaderV216(pdf, {
+    const gridTop = (typeof window.renderReportHeaderV217 === 'function')
+      ? window.renderReportHeaderV217(pdf, {
           pageW,
           margin,
           iconImg,
@@ -3103,7 +3103,7 @@ async function exportFlightToPdfA4() {
     }
 
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-    const filename = `dronecheck-nl-vlucht-v2.1.6-${stamp}.pdf`;
+    const filename = `dronecheck-nl-vlucht-v2.1.7-${stamp}.pdf`;
     pdf.save(filename);
 
     if (statusEl) statusEl.textContent = `PDF opgeslagen in Downloads: ${filename}`;

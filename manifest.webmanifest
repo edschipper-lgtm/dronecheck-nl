@@ -1,1 +1,22 @@
-{"name":"DroneCheck NL 1.7","short_name":"DroneCheck","lang":"nl","start_url":"./","display":"standalone","background_color":"#eef4f8","theme_color":"#1267bd"}
+{
+  "name": "DroneCheck NL",
+  "short_name": "DroneCheck NL",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#1267bd",
+  "theme_color": "#1267bd",
+  "icons": [
+    {
+      "src": "assets/app-icon.png?v=217",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/app-icon.png?v=217",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

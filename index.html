@@ -4,17 +4,42 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1267bd">
-  <link rel="manifest" href="manifest.webmanifest?v=2110">
-  <link rel="icon" href="favicon.ico?v=2110" sizes="any">
-  <link rel="icon" type="image/png" sizes="16x16" href="assets/app-icon.png?v=2110">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/app-icon.png?v=2110">
-  <link rel="icon" type="image/png" sizes="48x48" href="assets/app-icon.png?v=2110">
-  <link rel="icon" type="image/png" sizes="192x192" href="assets/app-icon.png?v=2110">
-  <link rel="icon" type="image/png" sizes="512x512" href="assets/app-icon.png?v=2110">
-  <link rel="shortcut icon" href="favicon.ico?v=2110">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/app-icon.png?v=2110">
-  <link rel="mask-icon" href="assets/app-icon.png?v=2110" color="#1267bd">
-  <title>DroneCheck NL 2.1.10</title>
+  <link rel="manifest" href="manifest.webmanifest?v=218">
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/app-icon.png?v=218">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/app-icon.png?v=218">
+  <link rel="icon" type="image/png" sizes="48x48" href="assets/app-icon.png?v=218">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/app-icon.png?v=218">
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/app-icon.png?v=218">
+  <link rel="shortcut icon" type="image/png" href="assets/app-icon.png?v=218">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/app-icon.png?v=218">
+  <link rel="mask-icon" href="assets/app-icon.png?v=218" color="#1267bd">
+  <script>
+    (function () {
+      function syncFavicon() {
+        var img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function () {
+          try {
+            var c = document.createElement('canvas');
+            c.width = 64; c.height = 64;
+            var ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, 64, 64);
+            var url = c.toDataURL('image/png');
+            document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]').forEach(function (lnk) {
+              lnk.href = url;
+            });
+          } catch (_) {}
+        };
+        img.src = 'assets/app-icon.png?v=218';
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', syncFavicon);
+      } else {
+        syncFavicon();
+      }
+    })();
+  </script>
+  <title>DroneCheck NL 2.1.8</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     * { box-sizing: border-box; }
@@ -306,14 +331,14 @@
   <header>
     <div class="header-inner">
       <div class="header-brand">
-        <img class="header-app-icon" src="assets/app-icon.png?v=2110" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='assets/logo.png?v=2110';}" alt="DroneCheck NL app-icoon">
+        <img class="header-app-icon" src="assets/app-icon.png?v=218" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='assets/logo.png?v=218';}" alt="DroneCheck NL app-icoon">
         <div class="header-text">
-          <h1><span>DroneCheck NL</span><span class="header-version">versie 2.1.10</span></h1>
+          <h1><span>DroneCheck NL</span><span class="header-version">versie 2.1.8</span></h1>
           <p>In één oogopslag: vliegen of niet?</p>
           <p class="header-powered">Powered by Ed Schipper fotografie &amp; Aerials</p>
         </div>
       </div>
-      <img class="header-logo" src="assets/logo.png?v=2110" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='assets/app-icon.png?v=2110';}else{this.style.display='none';}" alt="Ed Schipper Photography &amp; Aerials">
+      <img class="header-logo" src="assets/logo.png?v=218" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='assets/app-icon.png?v=218';}else{this.style.display='none';}" alt="Ed Schipper Photography &amp; Aerials">
     </div>
   </header>
 
@@ -595,9 +620,9 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="report-v2.1.10.js?v=70"></script>
-  <script src="app.js?v=70"></script>
-  <script src="map.js?v=70"></script>
+  <script src="report-v2.1.8.js?v=68"></script>
+  <script src="app.js?v=68"></script>
+  <script src="map.js?v=68"></script>
   <div id="extMapModal" class="ext-modal" hidden role="dialog" aria-modal="true" aria-labelledby="extMapModalTitle">
     <div class="ext-modal-card">
       <div class="ext-modal-head">

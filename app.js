@@ -693,19 +693,206 @@ document.addEventListener('click', e => {
 })();
 
 async function exportFlightToPdfA4() {
-  const jsPdfLib = window.jspdf?.jsPDF; if (!jsPdfLib) { alert('jsPDF niet geladen.'); return; }
+  const jsPdfLib = window.jspdf?.jsPDF;
+  if (!jsPdfLib) {
+    alert('jsPDF niet geladen.');
+    return;
+  }
+
   const pdf = new jsPdfLib({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  let y = 14;
-  pdf.setFont('helvetica', 'bold'); pdf.setFontSize(15); pdf.text('DroneCheck NL — Vluchtrapport', 10, y); y += 8;
-  pdf.setFont('helvetica', 'normal'); pdf.setFontSize(10);
-  pdf.text(`GPS: ${$('lat')?.value}, ${$('lon')?.value} · Hoogte: ${$('height')?.value || '-'} m · Straal: ${$('radius')?.value || '1000'} m`, 10, y); y += 6;
-  pdf.text(`Status: ${$('status')?.textContent || ''}`, 10, y); y += 8;
+  const pageW = pdf.internal.pageSize.getWidth();
+  const pageH = pdf.internal.pageSize.getHeight();
+  const margin = 8;
+  const contentW = pageW - margin * 2;
+  let y = 9;
+
+  const latVal = $('lat')?.value || '';
+  const lonVal = $('lon')?.value || '';
+  const heightVal = $('height')?.value || '-';
+  const radiusVal = $('radius')?.value || '1000';
+  const radiusKm = (Number(radiusVal) / 1000).toFixed(radiusVal % 1000 === 0 ? 0 : 1);
+  const whenDate = $('whenDate')?.value || '';
+  const whenHour = $('whenHour')?.value || '';
+  const whenMin = $('whenMin')?.value || '';
+  const whenStr = `${whenDate} ${whenHour}:${whenMin}`.trim();
+  const addrStr = $('addressText')?.textContent?.trim() || '';
+  const statusStr = $('status')?.textContent?.trim() || '';
+
+  // 1. Blauwe headerbalk
+  pdf.setFillColor(18, 103, 189);
+  pdf.rect(margin, y, contentW, 14, 'F');
+  pdf.setTextColor(255, 255, 255);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(13);
+  pdf.text('DroneCheck NL v2.1.10', margin + 3, y + 6);
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(8.5);
+  pdf.text('In één oogopslag: vliegen of niet? · Powered by Ed Schipper fotografie & Aerials', margin + 3, y + 11.5);
+  pdf.text(`Rapport: ${new Date().toLocaleString('nl-NL')}`, pageW - margin - 3, y + 6, { align: 'right' });
+  y += 17;
+
+  pdf.setTextColor(24, 52, 76);
+
+  // 2. RDW & Certificaten strook
+  const rdwTxt = $('rdwDisplay')?.textContent?.trim() || 'Niet ingesteld';
+  const certSummary = (Array.isArray(certs) ? certs : [])
+    .filter(c => c.expiry || c.dataUrl)
+    .slice(0, 4)
+    .map(c => `${c.title}${c.expiry ? ' (' + formatDateNL(c.expiry) + ')' : ''}`)
+    .join(' · ') || 'Geen certificaten ingevuld';
+  pdf.setFillColor(243, 248, 253);
+  pdf.setDrawColor(207, 224, 240);
+  pdf.rect(margin, y, contentW, 11, 'FD');
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(8);
+  pdf.text(`RDW: ${rdwTxt}`, margin + 2, y + 4.5);
+  pdf.setFont('helvetica', 'normal');
+  pdf.text(pdf.splitTextToSize(`Certificaten: ${certSummary}`, contentW - 4)[0] || '', margin + 2, y + 9.2);
+  y += 13.5;
+
+  // 3. Vluchtgegevens + RF-ontvangst (2 kolommen op 1 A4)
+  const colGap = 3;
+  const colW = (contentW - colGap) / 2;
+
+  pdf.setFillColor(248, 250, 252);
+  pdf.setDrawColor(189, 202, 216);
+  pdf.rect(margin, y, colW, 24, 'FD');
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(8.5);
+  pdf.text('Mijn vlucht', margin + 2, y + 4.5);
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(7.6);
+  const flightLines = pdf.splitTextToSize(
+    `GPS: ${latVal}, ${lonVal} · Hoogte: ${heightVal} m · Straal: ${radiusKm} km\nTijd: ${whenStr || '-'}\nAdres: ${addrStr || '-'}\nStatus: ${statusStr}`,
+    colW - 4
+  );
+  pdf.text(flightLines.slice(0, 5), margin + 2, y + 9);
+
   const rf = window.__lastRfResult;
-  if (rf) { pdf.setFont('helvetica', 'bold'); pdf.text('RF-ontvangst & zichtlijn (indicatief)', 10, y); y += 6; pdf.setFont('helvetica', 'normal'); pdf.text(`${rf.profileLabel} (${rf.freqMhz} MHz) · Ring ${rf.radiusM} m · FSPL ${rf.fsplDb} dB · Marge ${rf.marginDb} dB · ${rf.status}`, 10, y); }
+  const rfLow = Boolean(rf && (Number(rf.marginDb) < 5 || /kritiek/i.test(String(rf.status || ''))));
+  pdf.setFillColor(rfLow ? 254 : 245, rfLow ? 242 : 243, rfLow ? 242 : 255);
+  pdf.setDrawColor(rfLow ? 220 : 124, rfLow ? 38 : 58, rfLow ? 38 : 237);
+  pdf.rect(margin + colW + colGap, y, colW, 24, 'FD');
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(8.5);
+  pdf.setTextColor(rfLow ? 185 : 91, rfLow ? 28 : 33, rfLow ? 28 : 182);
+  pdf.text(rfLow ? 'RF-ontvangst (TE LAAG / KRITIEK)' : 'RF-ontvangst & zichtlijn (indicatief)', margin + colW + colGap + 2, y + 4.5);
+  pdf.setTextColor(24, 52, 76);
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(7.6);
+  const rfText = rf
+    ? `Profiel: ${rf.profileLabel} (${rf.freqMhz} MHz)\nZender: ${$('rfTxHeight')?.value || 1.5} m · Ring: ${rf.radiusM} m\nFSPL: ${rf.fsplDb} dB · Marge: ${rf.marginDb} dB\nStatus: ${rf.status}`
+    : 'RF-controle uitgeschakeld bij export.';
+  pdf.text(pdf.splitTextToSize(rfText, colW - 4).slice(0, 5), margin + colW + colGap + 2, y + 9);
+  y += 26.5;
+
+  // 4. Kaart-snapshot
+  const mapEl = $('zonesMapWrap')?.hidden === false ? $('zonesMap') : $('map');
+  if (mapEl && typeof window.html2canvas === 'function') {
+    try {
+      const canvas = await window.html2canvas(mapEl, { useCORS: true, logging: false, scale: 1.2 });
+      const imgData = canvas.toDataURL('image/jpeg', 0.82);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(8.5);
+      pdf.text('Kaartweergave probleemgebieden & RF-ring', margin, y + 3.5);
+      pdf.addImage(imgData, 'JPEG', margin, y + 5, contentW, 56);
+      y += 63.5;
+    } catch (_) {}
+  }
+
+  // 5. Weerstrook (4 blokken) + Daglicht
+  const weatherSlice = Array.isArray(window.__lastWeatherSlice) ? window.__lastWeatherSlice.slice(0, 4) : [];
+  if (weatherSlice.length) {
+    const wGap = 2;
+    const wCol = (contentW - wGap * (weatherSlice.length - 1)) / weatherSlice.length;
+    weatherSlice.forEach((item, i) => {
+      const x = margin + i * (wCol + wGap);
+      pdf.setFillColor(244, 248, 252);
+      pdf.setDrawColor(213, 227, 242);
+      pdf.rect(x, y, wCol, 15.5, 'FD');
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(7.5);
+      pdf.text(`${item.time}   ${Number(item.temp).toFixed(1)}°C`, x + 1.5, y + 4);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(6.8);
+      pdf.text(`10m:${Number(item.wind10).toFixed(1)} 80m:${Number(item.wind80).toFixed(1)} 120m:${Number(item.wind120).toFixed(1)} m/s`, x + 1.5, y + 8.8);
+      pdf.text(`${Number(item.precip).toFixed(1)} mm · ${item.clouds}% bew.`, x + 1.5, y + 13.3);
+    });
+    y += 18;
+  }
+
+  const dlText = $('daylightBox')?.textContent?.trim();
+  if (dlText && !$('daylightBox')?.hidden) {
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(7.5);
+    pdf.text(pdf.splitTextToSize(dlText, contentW).slice(0, 2), margin, y + 3);
+    y += 8.5;
+  }
+
+  // 6. Drones (compact raster)
+  const tiles = [...document.querySelectorAll('#results .drone-tile')];
+  if (tiles.length) {
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(8.5);
+    pdf.text('Mijn drones (vliegstatus)', margin, y + 3);
+    y += 4.5;
+    const dCols = 3;
+    const dGap = 2.2;
+    const dW = (contentW - dGap * (dCols - 1)) / dCols;
+    tiles.slice(0, 6).forEach((tile, idx) => {
+      const r = Math.floor(idx / dCols), c = idx % dCols;
+      const x = margin + c * (dW + dGap), ty = y + r * 16.5;
+      const checked = tile.querySelector('.drone-select-cb')?.checked ? '[x]' : '[ ]';
+      const name = tile.querySelector('.drone-name')?.textContent?.trim() || '';
+      const status = tile.querySelector('.tile-status')?.textContent?.trim() || '';
+      const isRed = tile.classList.contains('red');
+      pdf.setFillColor(isRed ? 254 : 248, isRed ? 242 : 250, isRed ? 242 : 252);
+      pdf.setDrawColor(isRed ? 220 : 215, isRed ? 38 : 224, isRed ? 38 : 232);
+      pdf.rect(x, ty, dW, 14.8, 'FD');
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(7.2);
+      pdf.text(`${checked} ${name}`, x + 1.5, ty + 4.5);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(6.6);
+      pdf.text(pdf.splitTextToSize(status, dW - 3).slice(0, 2), x + 1.5, ty + 9.2);
+    });
+    y += Math.ceil(Math.min(tiles.length, 6) / dCols) * 16.5 + 1;
+  }
+
+  // 7. Waarschuwingen: Infra, NOTAMs & Natura 2000
+  const notes = [
+    $('infraWarning')?.textContent?.trim(),
+    $('notamBox')?.textContent?.trim(),
+    $('n2kBox')?.textContent?.trim()
+  ].filter(Boolean);
+  if (notes.length) {
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(8.2);
+    pdf.text('Waarschuwingen, NOTAMs & Natura 2000', margin, y + 3);
+    y += 4.5;
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(6.8);
+    const noteLines = pdf.splitTextToSize(notes.join(' | '), contentW).slice(0, 7);
+    pdf.text(noteLines, margin, y + 2.5);
+    y += noteLines.length * 2.9 + 2;
+  }
+
+  // 8. Juridische disclaimer onderaan (binnen 1 A4)
+  const footerY = Math.min(pageH - 19, Math.max(y, pageH - 22));
+  pdf.setDrawColor(203, 213, 225);
+  pdf.line(margin, footerY - 2, pageW - margin, footerY - 2);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(7.2);
+  pdf.text('Geen aansprakelijkheid & eigen verantwoordelijkheid', margin, footerY + 1.5);
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(6.3);
+  const disc = 'DroneCheck NL is uitsluitend een hulpmiddel ter oriëntatie ("as is") en geeft geen vliegvrijgave. De piloot/exploitant blijft zelf verantwoordelijk voor NOTAMs (GoDrone, Aeret, LVNL eAIP), CTR/UAS-zones, Natura 2000, VLOS, alle juiste papieren (RDW, certificaten, ontheffingen), privacy en verzekering.';
+  pdf.text(pdf.splitTextToSize(disc, contentW).slice(0, 4), margin, footerY + 5.2);
+
   const filename = `dronecheck-nl-vlucht-v2.1.10-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.pdf`;
   pdf.save(filename);
   if ($('status')) $('status').textContent = `PDF opgeslagen: ${filename}`;
 }
 document.addEventListener('DOMContentLoaded', () => { $('savePdfBtn')?.addEventListener('click', exportFlightToPdfA4); });
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=75').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js?v=77').catch(() => {});

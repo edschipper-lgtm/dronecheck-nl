@@ -1,0 +1,12 @@
+{
+  "name": "DroneCheck NL",
+  "short_name": "DroneCheck NL",
+  "description": "In één oogopslag: vliegen of niet? — DroneCheck NL door Ed Schipper fotografie & Aerials",
+  "version": "3.1",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#0ea5e9",
+  "lang": "nl",
+  "icons": []
+}

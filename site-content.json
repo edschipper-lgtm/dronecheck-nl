@@ -1,0 +1,50 @@
+{
+  "version": "3.1",
+  "brand": "Ed Schipper fotografie & Aerials",
+  "appName": "DroneCheck NL",
+  "tagline": "In één oogopslag: vliegen of niet?",
+  "disclaimer": {
+    "required": true,
+    "text": "De piloot blijft te allen tijde zelf verantwoordelijk voor het controleren van actuele luchtruimkaarten (zoals GoDrone en Aeret), NOTAMs en weersomstandigheden vóór de vlucht."
+  },
+  "drones": {
+    "neo": {
+      "name": "DJI Neo",
+      "maxWindMs": 8.0,
+      "class": "C0"
+    },
+    "neo2": {
+      "name": "DJI Neo 2",
+      "maxWindMs": 10.7,
+      "class": "C0"
+    }
+  },
+  "altitudesM": [
+    10,
+    80,
+    120
+  ],
+  "references": [
+    {
+      "name": "GoDrone",
+      "url": "https://godrone.nl/"
+    },
+    {
+      "name": "Aeret",
+      "url": "https://app.aeret.nl/"
+    },
+    {
+      "name": "Open-Meteo",
+      "url": "https://open-meteo.com/"
+    },
+    {
+      "name": "Buienradar",
+      "url": "https://www.buienradar.nl/"
+    }
+  ],
+  "layers": {
+    "natura2000": "data/natura2000-nl-2023-vhr-vrl.geojson",
+    "military": "data/military-zones.geojson",
+    "airports": "data/airports-ctr-uas.geojson"
+  }
+}

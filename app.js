@@ -2715,14 +2715,14 @@ async function buildBlock2ZonesCanvas() {
   const lat = ($('lat')?.value || '').trim();
   const lon = ($('lon')?.value || '').trim();
   const radiusVal = ($('radius')?.value || '1000').trim();
-  let drewMap = await drawStaticOsmMap(lat, lon, radiusVal, ctx, 18, 66, c.width - 36, 538, true);
+  const zMapEl = $('zonesMap');
+  // Gebruik eerst de actuele Leaflet-tegels van zonesMap zodat zoom/uitsnede exact overeenkomt met de controle
+  let drewMap = drawLeafletTilesOntoCanvas(zMapEl, ctx, 18, 66, c.width - 36, 538);
   if (!drewMap) {
-    const zMapEl = $('zonesMap');
-    drewMap = drawLeafletTilesOntoCanvas(zMapEl, ctx, 18, 66, c.width - 36, 538);
+    drewMap = await drawStaticOsmMap(lat, lon, radiusVal, ctx, 18, 66, c.width - 36, 538, true);
   }
-  // Teken alle kaartlagen (spoor, rijkswegen, luchtruim/NOTAM, GPS-cirkel) uit de live Leaflet-kaart exact mee
+  // Teken alle kaartlagen (spoor, rijkswegen, Natura 2000, luchtruim/NOTAM, GPS-cirkel, marker) exact mee
   try {
-    const zMapEl = $('zonesMap');
     const zMap = window.zonesMapInstance;
     if (zMap && zMapEl) {
       const mRect = zMapEl.getBoundingClientRect();
@@ -2740,6 +2740,7 @@ async function buildBlock2ZonesCanvas() {
         ctx.clip();
         zMap.eachLayer(layer => {
           const opts = layer.options || {};
+          ctx.globalAlpha = 1;
           if (typeof L !== 'undefined' && layer instanceof L.Polyline && !(layer instanceof L.Polygon)) {
             const pts = layer.getLatLngs();
             const flat = Array.isArray(pts[0]) ? pts.flat() : pts;
@@ -2749,9 +2750,9 @@ async function buildBlock2ZonesCanvas() {
                 const [px, py] = toPt(ll);
                 if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
               });
-              ctx.strokeStyle = opts.color || '#1876dc';
-              ctx.lineWidth = (opts.weight || 3) * 1.1;
-              ctx.globalAlpha = opts.opacity != null ? opts.opacity : 0.9;
+              ctx.strokeStyle = opts.color || '#00bcd4';
+              ctx.lineWidth = Math.max((opts.weight || 4) * 1.35, 5);
+              ctx.globalAlpha = opts.opacity != null ? opts.opacity : 0.95;
               ctx.setLineDash(opts.dashArray ? String(opts.dashArray).split(',').map(Number).filter(n => !Number.isNaN(n)) : []);
               ctx.stroke();
             }
@@ -2766,13 +2767,13 @@ async function buildBlock2ZonesCanvas() {
               ctx.beginPath();
               ctx.arc(cx, cy, rPx, 0, Math.PI * 2);
               if (opts.fillOpacity > 0) {
-                ctx.fillStyle = opts.fillColor || opts.color || '#ef4444';
-                ctx.globalAlpha = opts.fillOpacity;
+                ctx.fillStyle = opts.fillColor || opts.color || '#1876dc';
+                ctx.globalAlpha = Math.min(opts.fillOpacity * 1.4, 0.35);
                 ctx.fill();
               }
-              ctx.strokeStyle = opts.color || '#c62828';
-              ctx.lineWidth = (opts.weight || 2.5) * 1.05;
-              ctx.globalAlpha = opts.opacity != null ? opts.opacity : 0.95;
+              ctx.strokeStyle = opts.color || '#1876dc';
+              ctx.lineWidth = Math.max((opts.weight || 2.5) * 1.2, 3);
+              ctx.globalAlpha = opts.opacity != null ? opts.opacity : 0.98;
               ctx.setLineDash(opts.dashArray ? String(opts.dashArray).split(',').map(Number).filter(n => !Number.isNaN(n)) : []);
               ctx.stroke();
             }
@@ -2792,11 +2793,22 @@ async function buildBlock2ZonesCanvas() {
                 ctx.fill();
               }
               ctx.strokeStyle = opts.color || '#9b1c1c';
-              ctx.lineWidth = (opts.weight || 2.5) * 1.05;
+              ctx.lineWidth = (opts.weight || 2.5) * 1.1;
               ctx.globalAlpha = opts.opacity != null ? opts.opacity : 0.95;
               ctx.setLineDash(opts.dashArray ? String(opts.dashArray).split(',').map(Number).filter(n => !Number.isNaN(n)) : []);
               ctx.stroke();
             }
+          } else if (typeof L !== 'undefined' && layer instanceof L.Marker) {
+            const [mx, my] = toPt(layer.getLatLng());
+            ctx.globalAlpha = 1;
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#1267bd';
+            ctx.beginPath();
+            ctx.arc(mx, my, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.stroke();
           }
         });
         ctx.restore();
@@ -3029,8 +3041,8 @@ async function exportFlightToPdfA4() {
     const iconImg = await loadImageForCanvas('assets/app-icon.png?v=187');
     const logoImg = await loadImageForCanvas('assets/logo.png');
 
-    const gridTop = (typeof window.renderReportHeaderV215 === 'function')
-      ? window.renderReportHeaderV215(pdf, {
+    const gridTop = (typeof window.renderReportHeaderV216 === 'function')
+      ? window.renderReportHeaderV216(pdf, {
           pageW,
           margin,
           iconImg,
@@ -3091,7 +3103,7 @@ async function exportFlightToPdfA4() {
     }
 
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-    const filename = `dronecheck-nl-vlucht-v2.1.5-${stamp}.pdf`;
+    const filename = `dronecheck-nl-vlucht-v2.1.6-${stamp}.pdf`;
     pdf.save(filename);
 
     if (statusEl) statusEl.textContent = `PDF opgeslagen in Downloads: ${filename}`;

@@ -46,9 +46,6 @@
     .grid-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 10px 0; }
     label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; color: #365067; }
     input, select { font: inherit; padding: 9px 10px; border: 1px solid #bdcad8; border-radius: 9px; width: 100%; background: #fff; color: #18344c; }
-    .rf-box { background: #f0f9ff; border: 1px solid #bae6fd; border-left: 6px solid #0284c7; border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-size: 13.5px; color: #0f172a; }
-    .rf-toggle-row { display: flex; flex-direction: row; align-items: center; gap: 8px; margin-bottom: 10px; cursor: pointer; }
-    .rf-toggle-row input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: #0284c7; }
     .n2k-box { background: #f2f8f3; border: 1px solid #b8d8be; border-left: 6px solid #2e7d32; border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-size: 14px; color: #18344c; }
     .n2k-box.warn { background: #fff7e8; border-color: #f0c97a; border-left-color: #c58b28; }
     .n2k-box strong { display: block; margin-bottom: 4px; }
@@ -124,6 +121,7 @@
     .cert-meta { font-size: 12px; color: #587087; }
     .cert-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
     .cert-actions button { width: 100%; margin: 0; }
+    /* Modal pop-up */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 35, 55, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 9999; }
     .modal-backdrop[hidden] { display: none !important; }
     .modal { background: white; border-radius: 16px; max-width: 520px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 20px; box-shadow: 0 12px 32px rgba(0,0,0,0.22); }
@@ -135,28 +133,58 @@
     .modal-item-info img { width: 64px; height: 64px; object-fit: contain; background: #fff; border-radius: 8px; padding: 4px; border: 1px solid #dce6f0; transform: scale(1.12); }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
     .pdf-frame { width: 100%; height: 70vh; border: 1px solid #bdcad8; border-radius: 10px; }
+
     @media (max-width: 640px) {
       .grid, .row, .form-grid, .two-col { grid-template-columns: 1fr !important; }
       input[type="datetime-local"], input[type="number"], input[type="text"], select {
-        width: 100% !important; max-width: 100% !important; box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
       }
       .ext-check-row { flex-direction: column; }
       .ext-check-btn { width: 100%; flex: 1 1 auto; text-align: center; }
       .card { padding: 14px; }
     }
-    #zonesMapCard.danger-border { border: 3px solid #d32f2f !important; box-shadow: 0 0 0 2px rgba(211, 47, 47, 0.25), 0 8px 24px rgba(211, 47, 47, 0.12) !important; }
-    #zonesMapCard.warn-border { border: 3px solid #d97706 !important; box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.25), 0 8px 24px rgba(217, 119, 6, 0.12) !important; }
+
+    #zonesMapCard.danger-border {
+      border: 3px solid #d32f2f !important;
+      box-shadow: 0 0 0 2px rgba(211, 47, 47, 0.25), 0 8px 24px rgba(211, 47, 47, 0.12) !important;
+    }
+    #zonesMapCard.warn-border {
+      border: 3px solid #d97706 !important;
+      box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.25), 0 8px 24px rgba(217, 119, 6, 0.12) !important;
+    }
+    @media (max-width: 640px) {
+      #when, #alt {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-height: 44px;
+        box-sizing: border-box !important;
+      }
+      label[for="when"], label[for="alt"] {
+        display: block;
+        margin-bottom: 4px;
+      }
+      .grid > div, .row > div, .form-grid > div, .two-col > div {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+      }
+    }
+
     .gps-disclaimer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 6px; }
     .gps-disclaimer-row button { margin: 0; }
-    .disclaimer-check { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: #18344c; cursor: pointer; padding: 6px 10px; border-radius: 9px; border: 1.5px solid transparent; }
+    .disclaimer-check { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: #18344c; cursor: pointer; padding: 6px 10px; border-radius: 9px; border: 1.5px solid transparent; transition: border-color 0.15s ease, background-color 0.15s ease; }
     .disclaimer-check input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: #1267bd; flex: 0 0 auto; cursor: pointer; }
     .disclaimer-check.input-error { border-color: #c62828 !important; background: #fff4f4 !important; color: #9b1c1c; box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.18); }
     .disclaimer-body p { margin: 0 0 10px; font-size: 14px; line-height: 1.5; color: #18344c; }
     .disclaimer-body ul { margin: 6px 0 12px 20px; padding: 0; font-size: 14px; line-height: 1.5; color: #18344c; }
+
     .daylight-box { background: #fff9ec; border: 1px solid #f0d28a; border-left: 6px solid #d97706; border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-size: 14px; color: #18344c; }
     .daylight-box.ok { background: #eef9f2; border-color: #b7e4c7; border-left-color: #198a44; }
     .daylight-box.night { background: #fef2f2; border-color: #fecaca; border-left-color: #c62828; }
     .daylight-box strong { display: block; margin-bottom: 4px; }
+
     .datetime-compact { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 420px; margin-bottom: 10px; }
     .datetime-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 10px; align-items: end; width: 100%; }
     .datetime-row > label { display: flex; flex-direction: column; gap: 5px; min-width: 0; margin: 0; }
@@ -166,9 +194,33 @@
     .time-sep { font-weight: 800; color: #18344c; font-size: 16px; line-height: 1; }
     .height-full { display: flex; flex-direction: column; gap: 5px; width: 100%; margin: 0; }
     .height-full select { width: 100%; box-sizing: border-box; height: 44px; padding: 0 12px; margin: 0; }
-    .weather-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-    @media (max-width: 560px) { .weather-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .weather-tile { background: #f4f8fc; border: 1.5px solid #d5e3f2; border-radius: 12px; padding: 9px 10px; text-align: left; color: #18344c; display: flex; flex-direction: column; gap: 4px; }
+
+    .weather-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    @media (max-width: 560px) {
+      .weather-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .weather-tile {
+      background: #f4f8fc;
+      border: 1.5px solid #d5e3f2;
+      border-radius: 12px;
+      padding: 9px 10px;
+      text-align: left;
+      cursor: default;
+      font-family: inherit;
+      color: #18344c;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: stretch;
+      justify-content: flex-start;
+    }
     .weather-tile .wt-top { display: flex; justify-content: space-between; align-items: flex-start; width: 100%; }
     .weather-tile .wt-hour { font-size: 13px; font-weight: 800; color: #0d4f94; line-height: 1.1; }
     .weather-tile .wt-icon-temp { display: flex; align-items: center; gap: 5px; }
@@ -176,16 +228,73 @@
     .weather-tile .wt-temp { font-size: 14px; font-weight: 800; color: #18344c; line-height: 1.1; }
     .weather-tile .wt-wind-stack { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; padding: 4px 6px; background: #eaf2fa; border-radius: 7px; font-size: 11.5px; font-weight: 700; color: #18344c; }
     .weather-tile .wt-row { font-size: 11.5px; color: #365066; line-height: 1.3; }
-    .weather-hint { margin: 10px auto 0; display: block; font-family: inherit; font-size: 13.5px; font-weight: 700; color: #0d4f94; background: #e8f2fc; border: 1.5px solid #9cc3e8; border-radius: 999px; padding: 8px 16px; text-align: center; width: 100%; box-sizing: border-box; cursor: pointer; }
-    .buienradar-card { background: #ffffff; border-radius: 18px; box-shadow: 0 20px 55px rgba(10, 32, 60, 0.35); overflow: hidden; width: 94%; max-width: 600px; margin: auto; border: 1px solid #d5e3f2; }
-    .buienradar-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; background: linear-gradient(135deg, #1267bd, #0d4f94); color: #ffffff; }
-    .buienradar-header h3 { margin: 0; font-size: 17px; color: #ffffff; }
+    .weather-hint {
+      margin: 10px auto 0;
+      display: block;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0d4f94;
+      background: #e8f2fc;
+      border: 1.5px solid #9cc3e8;
+      border-radius: 999px;
+      padding: 8px 16px;
+      text-align: center;
+      width: 100%;
+      box-sizing: border-box;
+      cursor: pointer;
+    }
+    .weather-hint:hover, .weather-hint:focus-visible {
+      background: #d8ebfb;
+      border-color: #1267bd;
+      outline: none;
+    }
+    .buienradar-card {
+      background: #ffffff;
+      border-radius: 18px;
+      box-shadow: 0 20px 55px rgba(10, 32, 60, 0.35);
+      overflow: hidden;
+      width: 94%;
+      max-width: 600px;
+      margin: auto;
+      border: 1px solid #d5e3f2;
+    }
+    .buienradar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: linear-gradient(135deg, #1267bd, #0d4f94);
+      color: #ffffff;
+    }
+    .buienradar-header h3 { margin: 0; font-size: 17px; color: #ffffff; display: flex; align-items: center; gap: 7px; }
     .buienradar-actions { display: flex; gap: 8px; align-items: center; }
-    .buienradar-actions a, .buienradar-actions button { margin: 0; padding: 7px 12px; font-size: 13px; font-weight: 700; border-radius: 9px; border: 1px solid rgba(255,255,255,0.45); background: rgba(255,255,255,0.16); color: #ffffff; text-decoration: none; cursor: pointer; }
+    .buienradar-actions a, .buienradar-actions button {
+      margin: 0;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 9px;
+      border: 1px solid rgba(255,255,255,0.45);
+      background: rgba(255,255,255,0.16);
+      color: #ffffff;
+      text-decoration: none;
+      cursor: pointer;
+    }
     .buienradar-actions button#closeBuienradarBtn { background: #ffffff; color: #0d4f94; border-color: #ffffff; }
     .buienradar-body { padding: 12px; background: #f4f8fc; display: flex; flex-direction: column; align-items: center; }
-    .buienradar-frame { width: 100%; max-width: 550px; height: 512px; border: 1px solid #d5e3f2; border-radius: 12px; background: #ffffff; display: block; }
+    .buienradar-frame {
+      width: 100%;
+      max-width: 550px;
+      height: 512px;
+      border: 1px solid #d5e3f2;
+      border-radius: 12px;
+      background: #ffffff;
+      display: block;
+    }
     .buienradar-note { margin: 8px 0 0; font-size: 12px; color: #486581; text-align: center; }
+  
     .drone-select-wrap { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; cursor: pointer; user-select: none; margin-bottom: 2px; }
     .drone-select-cb { width: 18px; height: 18px; accent-color: #1267bd; cursor: pointer; }
     .drone-select-wrap.input-error { color: #c62828; }
@@ -280,29 +389,6 @@
         <button id="fit" class="secondary">Toon hele cirkel</button>
       </div>
 
-      <div class="rf-box" id="rfPanel">
-        <label class="rf-toggle-row">
-          <input id="rfToggle" type="checkbox">
-          <span><strong>📡 RF-ontvangst &amp; zichtlijn (indicatief, DroneRanger-basis)</strong></span>
-        </label>
-        <div class="grid-fields" style="margin:6px 0 8px;">
-          <label>RF-profiel
-            <select id="rfProfile">
-              <option value="2.4ghz-ce">2.4 GHz (CE)</option>
-              <option value="5.8ghz-ce">5.8 GHz (CE)</option>
-              <option value="o4-hybrid">OcuSync / Video (indicatief)</option>
-            </select>
-          </label>
-          <label>Zenderhoogte (m)
-            <input id="rfTxHeight" type="number" min="0.5" max="30" step="0.5" value="1.5">
-          </label>
-          <label>Bereikring (m)
-            <input id="rfRadius" type="number" min="100" max="15000" step="100" value="1500">
-          </label>
-        </div>
-        <div id="rfSummary">Uitgeschakeld — zet aan om RF-ring, zichtlijn en rapportwaarde mee te nemen.</div>
-      </div>
-
       <p class="muted">De beoordeling geldt voor dit GPS-punt. Een route of cirkel wordt niet automatisch vrijgegeven.</p>
       <button id="check" class="mainbtn">🔎 Controleer mijn drones</button>
       <button id="savePdfBtn" type="button" class="mainbtn">📄 sla mijn vlucht op in een PDF</button>
@@ -311,11 +397,10 @@
 
     <section class="card" id="zonesMapCard" hidden>
       <h2>🗺️ Kaartweergave probleemgebieden in GPS-cirkel</h2>
-      <div id="zonesMapWrap" class="zones-map-wrap" hidden>
+            <div id="zonesMapWrap" class="zones-map-wrap" hidden>
         <div id="zonesMap" aria-label="Kaart met probleemgebieden in de GPS-cirkel"></div>
         <div class="zone-legend">
           <span>🔵 GPS-cirkel</span>
-          <span>📡 RF-bereikring (indicatief)</span>
           <span>🔴 Luchtruim / militair gebied</span>
           <span>🟧 Vliegveld / CTR-indicatie</span>
           <span>🩵 Rijksweg / autosnelweg</span>
@@ -323,7 +408,7 @@
           <span>🟣 Treinspoor</span>
         </div>
       </div>
-      <div id="nlZoneAdvisory" style="margin-top:8px;padding:8px 12px;border-radius:8px;background:#fff8eb;border:1px solid #f59e0b;color:#78350f;font-size:12.5px;">
+            <div id="nlZoneAdvisory" style="margin-top:8px;padding:8px 12px;border-radius:8px;background:#fff8eb;border:1px solid #f59e0b;color:#78350f;font-size:12.5px;">
         <strong>Advies (heel Nederland):</strong> Militaire gebieden en schietterreinen maken de drone-status automatisch rood; bij Schiphol/Rotterdam CTR geldt een Zone 3/4-check (oranje). Controleer bij twijfel altijd actuele NOTAMs via GoDrone of Aeret — die zijn leidend.
       </div>
       <div class="ext-check-row" id="externalMapLinks">
@@ -342,10 +427,10 @@
       <div id="infraWarning" class="infra-box" hidden></div>
       <div id="notamBox" class="notam-box" hidden></div>
       <div id="n2kBox" class="n2k-box" hidden></div>
+
       <p class="muted">🟢 Geen bekende overlap (check NOTAMs / CTR Zone 3) · 🔴 Bevestigd/mogelijk niet toegestaan · 🟠 Onvolledige controle.</p>
     </section>
-
-    <section class="card">
+<section class="card">
       <details>
         <summary>📋 Meer informatie en officiële controles</summary>
         <div id="details">Voer eerst de controle uit.</div>
@@ -358,20 +443,26 @@
       </details>
     </section>
 
+
     <section class="card" id="disclaimerFooterCard" style="background:#f8fafc;border:1px solid #cbd5e1;font-size:13px;color:#334155;">
       <h3 style="margin:0 0 6px;font-size:15px;color:#0f172a;">⚖️ Geen aansprakelijkheid &amp; eigen verantwoordelijkheid</h3>
       <p style="margin:0 0 6px;"><strong>DroneCheck NL is uitsluitend een hulpmiddel ter oriëntatie.</strong> De makers, ontwikkelaars en beheerders van DroneCheck NL zijn <strong>niet verantwoordelijk en niet aansprakelijk</strong> voor enige directe of indirecte schade, boetes, sancties, ongevallen, letsel, privacyschendingen, verlies van toestellen of gevolgschade.</p>
       <p style="margin:0 0 6px;">De <strong>dronepiloot en exploitant zijn te allen tijde zelf volledig verantwoordelijk en aansprakelijk</strong> voor actuele NOTAMs (GoDrone, Aeret, LVNL eAIP), CTR/UAS-zones, Natura 2000, weer/zicht (VLOS), infrastructuur, certificaten, verzekering en RDW-registratie.</p>
       <p style="margin:0;">Kaartlagen, GPS-posities en externe API's kunnen vertraagd, onvolledig of onjuist zijn. Bij twijfel: <strong>niet vliegen</strong>.</p>
     </section>
-  </div>
+
+  </div><!-- /#pageFlight -->
 
   <div id="pageDrones" hidden>
     <section class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-      <button id="btnBackFlight" type="button" class="secondary" style="display:inline-flex;align-items:center;gap:6px;font-size:15px;padding:10px 16px;">← Terug naar Mijn vlucht</button>
+      <button id="btnBackFlight" type="button" class="secondary" style="display:inline-flex;align-items:center;gap:6px;font-size:15px;padding:10px 16px;">
+        ← Terug naar Mijn vlucht
+      </button>
     </section>
+
     <section class="card">
-      <h2 style="display:flex;align-items:center;">Mijn Drone's en Certificaten</h2>
+      <h2 style="display:flex;align-items:center;"><svg class="drone-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-right:6px;" aria-hidden="true"><circle cx="5" cy="5" r="3"></circle><circle cx="19" cy="5" r="3"></circle><circle cx="5" cy="19" r="3"></circle><circle cx="19" cy="19" r="3"></circle><path d="M7.1 7.1l9.8 9.8"></path><path d="M16.9 7.1l-9.8 9.8"></path><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"></rect></svg>Mijn Drone's en Certificaten</h2>
+
       <div class="rdw-box">
         <div>
           <div style="font-size:12px;font-weight:700;color:#1267bd;text-transform:uppercase;">RDW Exploitantnummer</div>
@@ -379,77 +470,134 @@
         </div>
         <button id="editRdwBtn" type="button" class="secondary">✏️ Wijzigen</button>
       </div>
+
       <div id="ownedDroneTiles" class="tile-grid"></div>
-      <div style="margin-top:14px;"><button id="openManageModal" type="button" class="secondary">➕ / 🗑️ Toevoegen / verwijderen</button></div>
+
+      <div style="margin-top:14px;">
+        <button id="openManageModal" type="button" class="secondary">➕ / 🗑️ Toevoegen / verwijderen</button>
+      </div>
+
       <hr style="border:0;border-top:1px solid #e2eaf2;margin:18px 0;">
+
       <h3>📄 Certificaten &amp; bevoegdheden (PDF)</h3>
       <p class="muted">Upload en beheer je A1/A3, A2 en overige dronecertificaten als PDF. PDF's worden lokaal in je browser opgeslagen.</p>
       <div id="certsGrid" class="cert-grid"></div>
     </section>
-  </div>
+  </div><!-- /#pageDrones -->
   </main>
 
+  <!-- Pop-up: Drones toevoegen of verwijderen -->
   <div id="manageModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="manageTitle">
     <div class="modal">
-      <h3 id="manageTitle">Mijn Drone's toevoegen of verwijderen</h3>
+      <h3 id="manageTitle"><svg class="drone-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-right:6px;" aria-hidden="true"><circle cx="5" cy="5" r="3"></circle><circle cx="19" cy="5" r="3"></circle><circle cx="5" cy="19" r="3"></circle><circle cx="19" cy="19" r="3"></circle><path d="M7.1 7.1l9.8 9.8"></path><path d="M16.9 7.1l-9.8 9.8"></path><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"></rect></svg>Mijn Drone's toevoegen of verwijderen</h3>
       <div id="manageList" class="modal-list"></div>
       <hr style="border:0;border-top:1px solid #d7e0e8;margin:14px 0">
       <h4 style="margin:0 0 8px">Nieuwe drone toevoegen</h4>
       <div class="grid-fields">
-        <label>Model<select id="presetModel"><option value="">-- Kies of typ eigen naam --</option><option value="DJI Mavic 4 Pro">DJI Mavic 4 Pro</option><option value="DJI Avata 360">DJI Avata 360</option><option value="DJI Mini 5 Pro">DJI Mini 5 Pro</option><option value="DJI Neo 2">DJI Neo 2</option><option value="DJI Neo">DJI Neo</option></select></label>
+        <label>Model
+          <select id="presetModel">
+            <option value="">-- Kies of typ eigen naam --</option>
+            <option value="DJI Mavic 4 Pro">DJI Mavic 4 Pro</option>
+            <option value="DJI Avata 360">DJI Avata 360</option>
+            <option value="DJI Mini 5 Pro">DJI Mini 5 Pro</option>
+            <option value="DJI Neo 2">DJI Neo 2</option>
+            <option value="DJI Neo">DJI Neo</option>
+          </select>
+        </label>
         <label>Naam <input id="name" placeholder="Bijv. DJI Mini 5 Pro"></label>
-        <label>Klasse<select id="class"><option>C0</option><option>C1</option><option>C2</option><option>C3</option><option>C4</option><option>Onbekend</option></select></label>
-        <label>Gewicht (gram)<input id="weight" type="number" min="1" max="25000" placeholder="Bijv. 249"></label>
+        <label>Klasse
+          <select id="class">
+            <option>C0</option>
+            <option>C1</option>
+            <option>C2</option>
+            <option>C3</option>
+            <option>C4</option>
+            <option>Onbekend</option>
+          </select>
+        </label>
+        <label>Gewicht (gram)
+          <input id="weight" type="number" min="1" max="25000" placeholder="Bijv. 249">
+        </label>
       </div>
-      <div class="modal-actions"><button id="add" type="button">Toevoegen</button><button id="closeManageModal" type="button" class="secondary">Sluiten</button></div>
+      <div class="modal-actions">
+        <button id="add" type="button">Toevoegen</button>
+        <button id="closeManageModal" type="button" class="secondary">Sluiten</button>
+      </div>
     </div>
   </div>
 
+  <!-- Pop-up: RDW Exploitantnummer wijzigen -->
   <div id="rdwModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="rdwTitle">
     <div class="modal">
       <h3 id="rdwTitle">🪪 RDW Exploitantnummer wijzigen</h3>
-      <label>Exploitantnummer (verplicht)<input id="rdwInput" type="text" placeholder="Bijv. NLDabc123def456-x99" required></label>
-      <label style="margin-top:10px;">Einddatum / geldig tot (verplicht)<input id="rdwExpiryInput" type="date" required></label>
-      <div class="modal-actions"><button id="saveRdwBtn" type="button">Opslaan</button><button id="cancelRdwBtn" type="button" class="secondary">Annuleren</button></div>
+      <label>Exploitantnummer (verplicht)
+        <input id="rdwInput" type="text" placeholder="Bijv. NLDabc123def456-x99" required>
+      </label>
+      <label style="margin-top:10px;">Einddatum / geldig tot (verplicht)
+        <input id="rdwExpiryInput" type="date" required>
+      </label>
+      <div class="modal-actions">
+        <button id="saveRdwBtn" type="button">Opslaan</button>
+        <button id="cancelRdwBtn" type="button" class="secondary">Annuleren</button>
+      </div>
     </div>
   </div>
 
+  <!-- Pop-up: Certificaat wijzigen / metadata -->
   <div id="certEditModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="certEditTitle">
     <div class="modal">
       <h3 id="certEditTitle">📄 Certificaat wijzigen</h3>
-      <label>Naam / type certificaat<input id="certNameInput" type="text"></label>
-      <label style="margin-top:10px;">Categorie / opmerking<input id="certNoteInput" type="text"></label>
-      <label style="margin-top:10px;">Einddatum / geldig tot (verplicht)<input id="certExpiryInput" type="date" required></label>
-      <label style="margin-top:10px;">Nieuw PDF-bestand (optioneel)<input id="certFileInput" type="file" accept="application/pdf,.pdf"></label>
-      <div class="modal-actions"><button id="saveCertEditBtn" type="button">Opslaan</button><button id="cancelCertEditBtn" type="button" class="secondary">Annuleren</button></div>
+      <label>Naam / type certificaat
+        <input id="certNameInput" type="text" placeholder="Bijv. A1/A3 Bewijs van voltooiing">
+      </label>
+      <label style="margin-top:10px;">Categorie / opmerking
+        <input id="certNoteInput" type="text" placeholder="Bijv. Open categorie A1/A3">
+      </label>
+      <label style="margin-top:10px;">Einddatum / geldig tot (verplicht)
+        <input id="certExpiryInput" type="date" required>
+      </label>
+      <label style="margin-top:10px;">Nieuw PDF-bestand (optioneel)
+        <input id="certFileInput" type="file" accept="application/pdf,.pdf">
+      </label>
+      <div class="modal-actions">
+        <button id="saveCertEditBtn" type="button">Opslaan</button>
+        <button id="cancelCertEditBtn" type="button" class="secondary">Annuleren</button>
+      </div>
     </div>
   </div>
 
+  <!-- Pop-up: Drone eigenschappen -->
   <div id="droneSpecsModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="droneSpecsTitle">
     <div class="modal">
       <h3 id="droneSpecsTitle">Drone eigenschappen</h3>
-      <div class="drone-photo-wrap" style="height:160px;margin-bottom:10px;"><img id="droneSpecsImg" class="drone-photo" src="" alt="Drone"></div>
+      <div class="drone-photo-wrap" style="height:160px;margin-bottom:10px;">
+        <img id="droneSpecsImg" class="drone-photo" src="" alt="Drone">
+      </div>
       <div id="droneSpecsBody"></div>
-      <div class="modal-actions"><button id="closeDroneSpecsModal" type="button" class="secondary">Sluiten</button></div>
+      <div class="modal-actions">
+        <button id="closeDroneSpecsModal" type="button" class="secondary">Sluiten</button>
+      </div>
     </div>
   </div>
 
+  <!-- Pop-up: PDF bekijken -->
   <div id="pdfModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pdfTitle">
     <div class="modal wide">
       <h3 id="pdfTitle">📄 Certificaat bekijken</h3>
       <iframe id="pdfFrame" class="pdf-frame" title="PDF certificaat"></iframe>
-      <div class="modal-actions"><a id="pdfDownloadLink" class="btn" download="certificaat.pdf">Download PDF</a><button id="closePdfModal" type="button" class="secondary">Sluiten</button></div>
+      <div class="modal-actions">
+        <a id="pdfDownloadLink" class="btn" download="certificaat.pdf">Download PDF</a>
+        <button id="closePdfModal" type="button" class="secondary">Sluiten</button>
+      </div>
     </div>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="report-v2.1.10.js?v=71"></script>
-  <script src="rf-coverage.js?v=71"></script>
-  <script src="app.js?v=71"></script>
-  <script src="map.js?v=71"></script>
-
+  <script src="report-v2.1.10.js?v=70"></script>
+  <script src="app.js?v=70"></script>
+  <script src="map.js?v=70"></script>
   <div id="extMapModal" class="ext-modal" hidden role="dialog" aria-modal="true" aria-labelledby="extMapModalTitle">
     <div class="ext-modal-card">
       <div class="ext-modal-head">
@@ -465,34 +613,61 @@
     </div>
   </div>
 
+  <!-- Pop-up: Disclaimer en aansprakelijkheid -->
   <div id="disclaimerModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="disclaimerTitle">
     <div class="modal">
       <h3 id="disclaimerTitle">⚖️ Geen aansprakelijkheid &amp; eigen verantwoordelijkheid</h3>
       <div class="disclaimer-body">
-        <p><strong>DroneCheck NL is uitsluitend een hulpmiddel ter oriëntatie.</strong> De makers, ontwikkelaars en beheerders van DroneCheck NL zijn <strong>niet verantwoordelijk en niet aansprakelijk</strong> voor enige directe of indirecte schade, boetes, sancties, ongevallen, letsel, privacyschendingen, verlies van toestellen of gevolgschade.</p>
-        <p>De <strong>dronepiloot en exploitant zijn te allen tijde zelf volledig verantwoordelijk en aansprakelijk</strong> voor iedere vlucht.</p>
+        <p><strong>DroneCheck NL is uitsluitend een hulpmiddel ter oriëntatie.</strong> De makers, ontwikkelaars en beheerders van DroneCheck NL zijn <strong>niet verantwoordelijk en niet aansprakelijk</strong> voor enige directe of indirecte schade, boetes, strafrechtelijke of bestuursrechtelijke sancties, ongevallen, letsel, privacyschendingen, verlies van toestellen of gevolgschade.</p>
+        <p>De <strong>dronepiloot en exploitant zijn te allen tijde zelf volledig verantwoordelijk en aansprakelijk</strong> voor iedere vlucht, inclusief de volledige controle van:</p>
+        <ul>
+          <li><strong>Actuele NOTAMs en luchtruim</strong> via officiële bronnen zoals GoDrone, Aeret en LVNL eAIP;</li>
+          <li><strong>CTR-zones, UAS-zones, hoogtes en vliegvelden</strong> (inclusief voorwaarden, ontheffingen en tijdelijke beperkingen);</li>
+          <li><strong>Natura 2000, natuurgebieden en lokale regels</strong> (zoals rustperiodes, stiltegebieden en gemeentelijke verordeningen);</li>
+          <li><strong>Weer, zicht (VLOS), obstakels, mensenmenigten en infrastructuur</strong> (zoals wegen, spoorlijnen en hoogspanning);</li>
+          <li><strong>Eigen bevoegdheden, certificaten, verzekering en RDW-registratie</strong> conform EASA-regelgeving.</li>
+        </ul>
+        <p>Kaartlagen, GPS-posities en externe API's kunnen vertraagd, onvolledig of onjuist zijn. Bij twijfel: <strong>niet vliegen</strong>.</p>
       </div>
-      <div class="modal-actions"><button id="acceptDisclaimerModalBtn" type="button">Ik ben zelf verantwoordelijk &amp; vink aan</button><button id="closeDisclaimerModalBtn" type="button" class="secondary">Sluiten</button></div>
+      <div class="modal-actions">
+        <button id="acceptDisclaimerModalBtn" type="button">Ik ben zelf verantwoordelijk &amp; vink aan</button>
+        <button id="closeDisclaimerModalBtn" type="button" class="secondary">Sluiten</button>
+      </div>
     </div>
   </div>
 
+  <!-- Pop-up: Buienradar -->
   <div id="buienradarModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="buienradarTitle">
     <div class="buienradar-card">
       <div class="buienradar-header">
         <h3 id="buienradarTitle">🌧️ Buienradar</h3>
-        <div class="buienradar-actions"><a id="buienradarExternalLink" href="https://www.buienradar.nl/" target="_blank" rel="noopener">Open apart ↗</a><button id="closeBuienradarBtn" type="button">Sluiten</button></div>
+        <div class="buienradar-actions">
+          <a id="buienradarExternalLink" href="https://www.buienradar.nl/" target="_blank" rel="noopener">Open apart ↗</a>
+          <button id="closeBuienradarBtn" type="button">Sluiten</button>
+        </div>
       </div>
-      <div class="buienradar-body"><iframe id="buienradarIframe" class="buienradar-frame" title="Buienradar" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+      <div class="buienradar-body">
+        <iframe id="buienradarIframe" class="buienradar-frame" title="Buienradar" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        <p class="buienradar-note">De ingesloten Buienradar-kaart start altijd op het actuele radarbeeld (met verwachting vooruit). Blijft de kaart leeg? Gebruik dan <strong>Open apart ↗</strong>.</p>
+      </div>
     </div>
   </div>
 
+
+  <!-- Pop-up: Open-Meteo -->
   <div id="openMeteoModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="openMeteoTitle">
     <div class="buienradar-card">
       <div class="buienradar-header">
         <h3 id="openMeteoTitle">🌤️ Open-Meteo</h3>
-        <div class="buienradar-actions"><a id="openMeteoExternalLink" href="https://open-meteo.com/en/docs" target="_blank" rel="noopener">Open apart ↗</a><button id="closeOpenMeteoBtn" type="button">Sluiten</button></div>
+        <div class="buienradar-actions">
+          <a id="openMeteoExternalLink" href="https://open-meteo.com/en/docs" target="_blank" rel="noopener">Open apart ↗</a>
+          <button id="closeOpenMeteoBtn" type="button">Sluiten</button>
+        </div>
       </div>
-      <div class="buienradar-body" style="align-items:stretch;"><div id="openMeteoTableWrap" style="width:100%;overflow-x:auto;background:#fff;border:1px solid #d5e3f2;border-radius:12px;padding:10px;"></div></div>
+      <div class="buienradar-body" style="align-items:stretch;">
+        <div id="openMeteoTableWrap" style="width:100%; overflow-x:auto; background:#fff; border:1px solid #d5e3f2; border-radius:12px; padding:10px;"></div>
+        <p class="buienradar-note">Live uurverwachting van Open-Meteo voor jouw gekozen locatie en datum.</p>
+      </div>
     </div>
   </div>
 
@@ -502,6 +677,7 @@
       const pageDrones = document.getElementById('pageDrones');
       const btnGoDrones = document.getElementById('btnGoDrones');
       const btnBackFlight = document.getElementById('btnBackFlight');
+
       function showPage(target) {
         if (!pageFlight || !pageDrones) return;
         const isDrones = target === 'drones';
@@ -512,6 +688,7 @@
           setTimeout(() => window.map.invalidateSize(), 150);
         }
       }
+
       if (btnGoDrones) btnGoDrones.addEventListener('click', () => showPage('drones'));
       if (btnBackFlight) btnBackFlight.addEventListener('click', () => showPage('flight'));
     })();

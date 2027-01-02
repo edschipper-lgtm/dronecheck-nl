@@ -1,1 +1,27 @@
+{
+  "enabledByDefault": false,
+  "defaultTxHeightM": 1.5,
+  "defaultRxHeightM": 80,
+  "defaultRingRadiusM": 1500,
+  "profiles": {
+    "2.4ghz-ce": {
+      "label": "2.4 GHz (CE)",
+      "freqMhz": 2450,
+      "txDbm": 20,
+      "rxSensitivityDbm": -95
+    },
+    "5.8ghz-ce": {
+      "label": "5.8 GHz (CE)",
+      "freqMhz": 5785,
+      "txDbm": 14,
+      "rxSensitivityDbm": -90
+    },
+    "o4-hybrid": {
+      "label": "OcuSync / Video (indicatief)",
+      "freqMhz": 5180,
+      "txDbm": 20,
+      "rxSensitivityDbm": -94
+    }
+  }
+}
 

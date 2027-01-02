@@ -2946,8 +2946,8 @@ async function exportFlightToPdfA4() {
     const iconImg = await loadImageForCanvas('assets/app-icon.png?v=187');
     const logoImg = await loadImageForCanvas('assets/logo.png');
 
-    const gridTop = (typeof window.renderReportHeaderV21 === 'function')
-      ? window.renderReportHeaderV21(pdf, {
+    const gridTop = (typeof window.renderReportHeaderV212 === 'function')
+      ? window.renderReportHeaderV212(pdf, {
           pageW,
           margin,
           iconImg,
@@ -3008,7 +3008,7 @@ async function exportFlightToPdfA4() {
     }
 
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-    const filename = `dronecheck-nl-vlucht-v2.1-${stamp}.pdf`;
+    const filename = `dronecheck-nl-vlucht-v2.1.2-${stamp}.pdf`;
     pdf.save(filename);
 
     if (statusEl) statusEl.textContent = `PDF opgeslagen in Downloads: ${filename}`;

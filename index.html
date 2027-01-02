@@ -142,6 +142,7 @@
     .disclaimer-check.input-error { border-color: #c62828 !important; background: #fff4f4 !important; color: #9b1c1c; box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.18); }
     .disclaimer-body p { margin: 0 0 10px; font-size: 14px; line-height: 1.5; color: #18344c; }
     .disclaimer-body ul { margin: 6px 0 12px 20px; padding: 0; font-size: 14px; line-height: 1.5; color: #18344c; }
+    .disclaimer-body li { margin-bottom: 6px; }
     .daylight-box { background: #fff9ec; border: 1px solid #f0d28a; border-left: 6px solid #d97706; border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-size: 14px; color: #18344c; }
     .daylight-box.ok { background: #eef9f2; border-color: #b7e4c7; border-left-color: #198a44; }
     .daylight-box.night { background: #fef2f2; border-color: #fecaca; border-left-color: #c62828; }
@@ -338,9 +339,9 @@
       </section>
 
       <section class="card" id="disclaimerFooterCard" style="background:#f8fafc;border:1px solid #cbd5e1;font-size:13px;color:#334155;">
-        <h3 style="margin:0 0 6px;font-size:15px;color:#0f172a;">⚖️ Geen aansprakelijkheid &amp; eigen verantwoordelijkheid</h3>
-        <p style="margin:0 0 6px;"><strong>DroneCheck NL is uitsluitend een hulpmiddel ter oriëntatie.</strong> De makers, ontwikkelaars en beheerders zijn niet aansprakelijk voor schade, boetes, sancties of gevolgschade.</p>
-        <p style="margin:0;">De dronepiloot en exploitant blijven te allen tijde zelf verantwoordelijk voor NOTAMs, CTR/UAS-zones, Natura 2000, weer/zicht (VLOS), certificaten en RDW-registratie.</p>
+        <h3 style="margin:0 0 6px;font-size:15px;color:#0f172a;">⚖️ Geen aansprakelijkheid, vrijwaring &amp; eigen verantwoordelijkheid</h3>
+        <p style="margin:0 0 6px;"><strong>DroneCheck NL is uitsluitend een vrijblijvend hulpmiddel ter oriëntatie ("as is") en geeft geen vliegvrijgave.</strong> Voor zover wettelijk toegestaan wordt iedere aansprakelijkheid voor directe of indirecte schade, letsel, zaakschade, boetes, sancties, inbeslagname of gevolgschade uitgesloten.</p>
+        <p style="margin:0;">De dronepiloot/exploitant blijft volledig zelf verantwoordelijk voor elke vlucht, actuele NOTAMs (GoDrone, Aeret, LVNL eAIP), VLOS, alle juiste papieren (RDW, certificaten, ontheffingen, toestemmingen), privacy en verzekering, en vrijwaart DroneCheck NL voor aanspraken van derden.</p>
       </section>
     </div>
 
@@ -419,17 +420,23 @@
   </div>
 
   <div id="disclaimerModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="disclaimerTitle">
-    <div class="modal">
-      <h3 id="disclaimerTitle">⚖️ Geen aansprakelijkheid &amp; eigen verantwoordelijkheid</h3>
+    <div class="modal wide">
+      <h3 id="disclaimerTitle">⚖️ Geen aansprakelijkheid, vrijwaring &amp; eigen verantwoordelijkheid</h3>
       <div class="disclaimer-body">
-        <p><strong>DroneCheck NL is uitsluitend een hulpmiddel ter oriëntatie.</strong></p>
+        <p><strong>DroneCheck NL wordt aangeboden "as is" en uitsluitend als vrijblijvend hulpmiddel ter oriëntatie.</strong> Aan de weergegeven kaarten, kleuren, statussen, zones, hoogtes, berekeningen, weersverwachtingen en RF-indicaties kunnen op geen enkele wijze rechten worden ontleend.</p>
         <ul>
-          <li>Controleer altijd actuele NOTAMs en luchtruimzones via GoDrone, Aeret en LVNL eAIP.</li>
-          <li>RF-ringen, zichtlijn en weersvoorspellingen zijn indicatief en vervangen geen VLOS-controle.</li>
-          <li>De piloot blijft zelf aansprakelijk voor vergunningen, verzekering, RDW en privacy.</li>
+          <li><strong>Uitsluiting van aansprakelijkheid:</strong> DroneCheck NL, haar makers, ontwikkelaars, beheerders, dataleveranciers en eventuele samenwerkingspartners (waaronder Ed Schipper fotografie &amp; Aerials) zijn — voor zover wettelijk toegestaan — op geen enkele wijze aansprakelijk voor enige directe, indirecte, incidentele, bijzondere of gevolgschade, waaronder schade aan drones of derden, persoonlijk letsel, zaakschade, verlies van data, bestuurlijke boetes, strafrechtelijke vervolging, sancties, inbeslagname of intrekking van bevoegdheden.</li>
+          <li><strong>Geen garantie op juistheid, actualiteit of volledigheid:</strong> Luchtruimdata, NOTAMs, UAS-zones, CTR's, militaire gebieden, Natura 2000-grenzen, infrastructuur, daglichtvensters, weersdata (zoals Open-Meteo en Buienradar) en RF-/zichtlijnmodellen (zoals DroneRanger-indicaties) kunnen vertraagd, onvolledig, verouderd, onjuist of tijdelijk onbeschikbaar zijn. Groene of neutrale weergaven betekenen nadrukkelijk <strong>geen</strong> vliegvrijgave of toestemming.</li>
+          <li><strong>Volledige verantwoordelijkheid van de piloot en exploitant:</strong> De dronepiloot en/of exploitant blijft te allen tijde <strong>zelf en uitsluitend verantwoordelijk</strong> voor elke voorbereiding, start, uitvoering en afwikkeling van een vlucht, inclusief het verifiëren van de actuele situatie ter plaatse (VLOS) en het handmatig controleren van officiële bronnen zoals <strong>GoDrone</strong>, <strong>Aeret</strong>, <strong>LVNL eAIP</strong>, <strong>PDOK/RVO</strong> en geldende lokale/Europese regelgeving (EASA).</li>
+          <li><strong>Papieren, registratie, certificaten &amp; verzekering:</strong> De gebruiker is zelf verantwoordelijk voor het tijdig bezitten, controleren en bij zich hebben van alle vereiste en geldige documenten, waaronder RDW-exploitantregistratie, drone-registratie/remote ID, vliegbewijzen en certificaten (zoals A1/A3, A2, verklaringen zelftraining, Specific/STS/PDRA-documentatie), ontheffingen, grondtoestemmingen, privacy-/AVG-naleving en een dekkende WA-/luchtvaartverzekering.</li>
+          <li><strong>PDF-rapporten &amp; opslag:</strong> Gegenereerde vluchtrapporten (PDF) en lokaal opgeslagen gegevens (zoals certificaten, vervaldata en drone-instellingen) zijn een momentopname voor eigen administratie en vormen geen juridisch of officieel bewijs van rechtmatigheid.</li>
+          <li><strong>Vrijwaring:</strong> Door DroneCheck NL te gebruiken of het vakje aan te vinken, verklaart de gebruiker te handelen voor eigen rekening en risico en vrijwaart de gebruiker DroneCheck NL en haar makers/beheerders voor aanspraken van derden die voortvloeien uit het gebruik van de app of het uitvoeren van dronevluchten.</li>
         </ul>
       </div>
-      <div class="modal-actions"><button id="acceptDisclaimerModalBtn" type="button">Ik ben zelf verantwoordelijk &amp; vink aan</button><button id="closeDisclaimerModalBtn" type="button" class="secondary">Sluiten</button></div>
+      <div class="modal-actions">
+        <button id="acceptDisclaimerModalBtn" type="button">Ik ben zelf verantwoordelijk &amp; vink aan</button>
+        <button id="closeDisclaimerModalBtn" type="button" class="secondary">Sluiten</button>
+      </div>
     </div>
   </div>
 

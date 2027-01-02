@@ -46,9 +46,11 @@
     .grid-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 10px 0; }
     label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; color: #365067; }
     input, select { font: inherit; padding: 9px 10px; border: 1px solid #bdcad8; border-radius: 9px; width: 100%; background: #fff; color: #18344c; }
-    .rf-box { background: #f0f9ff; border: 1px solid #bae6fd; border-left: 6px solid #0284c7; border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-size: 13.5px; color: #0f172a; }
+    .rf-box { background: #f5f3ff; border: 1.5px solid #c4b5fd; border-left: 6px solid #7c3aed; border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-size: 13.5px; color: #0f172a; transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease; }
+    .rf-box.rf-mid { background: #fffbeb; border-color: #fcd34d; border-left-color: #d97706; }
+    .rf-box.rf-low { background: #fef2f2; border: 2.5px solid #dc2626 !important; border-left: 7px solid #b91c1c !important; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18); }
     .rf-toggle-row { display: flex; flex-direction: row; align-items: center; gap: 8px; margin-bottom: 10px; cursor: pointer; }
-    .rf-toggle-row input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: #0284c7; }
+    .rf-toggle-row input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: #7c3aed; }
     .n2k-box { background: #f2f8f3; border: 1px solid #b8d8be; border-left: 6px solid #2e7d32; border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-size: 14px; color: #18344c; }
     .n2k-box.warn { background: #fff7e8; border-color: #f0c97a; border-left-color: #c58b28; }
     .n2k-box strong { display: block; margin-bottom: 4px; }
@@ -78,7 +80,6 @@
     .ext-modal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .ext-modal-btn { padding: 6px 12px; border-radius: 8px; border: 1px solid #94a3b8; background: #fff; color: #0f172a; font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
     .ext-modal-btn.primary { background: #1876dc; border-color: #1876dc; color: #fff; }
-    .ext-modal-note { font-size: 12px; color: #334155; background: #eff6ff; padding: 6px 14px; border-bottom: 1px solid #bfdbfe; }
     .ext-modal-frame { flex: 1; width: 100%; border: 0; background: #fff; }
     .ext-check-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
     .ext-check-btn { flex: 1 1 240px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 14px; border-radius: 10px; font-weight: 700; font-size: 14px; text-decoration: none; border: 1px solid #1876dc; background: #eef6ff; color: #0f4c81; cursor: pointer; }
@@ -169,7 +170,7 @@
     .buienradar-actions { display: flex; gap: 8px; align-items: center; }
     .buienradar-actions a, .buienradar-actions button { margin: 0; padding: 7px 12px; font-size: 13px; font-weight: 700; border-radius: 9px; border: 1px solid rgba(255,255,255,0.45); background: rgba(255,255,255,0.16); color: #ffffff; text-decoration: none; cursor: pointer; }
     .buienradar-actions button#closeBuienradarBtn { background: #ffffff; color: #0d4f94; border-color: #ffffff; }
-    .buienradar-body { padding: 12px; background: #f4f8fc; display: flex; flex-direction: column; align-items: center; }
+    .buienradar-body { padding: 12px; background: #f4f8fc; display: flex; flex-direction: column; align-items: center; width: 100%; }
     .buienradar-frame { width: 100%; max-width: 550px; height: 512px; border: 1px solid #d5e3f2; border-radius: 12px; background: #ffffff; display: block; }
     .drone-select-wrap { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; cursor: pointer; user-select: none; margin-bottom: 2px; }
     .drone-select-cb { width: 18px; height: 18px; accent-color: #1267bd; cursor: pointer; }
@@ -294,12 +295,12 @@
           <div id="zonesMap" aria-label="Kaart met probleemgebieden in de GPS-cirkel"></div>
           <div class="zone-legend">
             <span>🔵 GPS-cirkel</span>
-            <span>📡 RF-bereikring (indicatief)</span>
+            <span>🟣 RF-bereikring (indicatief / rood bij kritiek)</span>
             <span>🔴 Luchtruim / militair gebied</span>
             <span>🟧 Vliegveld / CTR-indicatie</span>
             <span>🩵 Rijksweg / autosnelweg</span>
             <span>🟢 Natura 2000 (PDOK + OSM)</span>
-            <span>🟣 Treinspoor</span>
+            <span>🟪 Treinspoor</span>
           </div>
         </div>
         <div id="nlZoneAdvisory" style="margin-top:8px;padding:8px 12px;border-radius:8px;background:#fff8eb;border:1px solid #f59e0b;color:#78350f;font-size:12.5px;">
@@ -461,17 +462,16 @@
         <h3 id="openMeteoTitle">🌤️ Open-Meteo</h3>
         <div class="buienradar-actions"><button id="closeOpenMeteoBtn" type="button">Sluiten</button></div>
       </div>
-      <div class="buienradar-body"><div id="openMeteoTableWrap"></div></div>
+      <div class="buienradar-body"><div id="openMeteoTableWrap" style="width:100%;overflow-x:auto;"></div></div>
     </div>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="report-v2.1.10.js?v=73"></script>
-  <script src="rf-coverage.js?v=73"></script>
-  <script src="app.js?v=73"></script>
-  <script src="map.js?v=73"></script>
+  <script src="report-v2.1.10.js?v=75"></script>
+  <script src="rf-coverage.js?v=75"></script>
+  <script src="app.js?v=75"></script>
+  <script src="map.js?v=75"></script>
 </body>
 </html>
-

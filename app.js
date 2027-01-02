@@ -2945,6 +2945,20 @@ async function exportFlightToPdfA4() {
     const iconImg = await loadImageForCanvas('assets/app-icon.png?v=187');
     const logoImg = await loadImageForCanvas('assets/logo.png');
 
+    const hasRdw = Boolean(String(rdwNumber || '').trim());
+    const rdwExpFormatted = rdwExpiry ? formatDateNL(rdwExpiry) : 'geen datum';
+    const filledCerts = (Array.isArray(certs) ? certs : []).filter(c => {
+      return Boolean((c.expiry && String(c.expiry).trim()) || (c.fileName && String(c.fileName).trim()) || (c.dataUrl && String(c.dataUrl).trim()));
+    });
+    const certSummaryParts = filledCerts.map(c => {
+      const parts = [c.title || 'Certificaat'];
+      if (c.expiry) parts.push('Geldig tot: ' + formatDateNL(c.expiry));
+      if (c.fileName) parts.push('PDF: ' + c.fileName);
+      return parts.join(' · ');
+    });
+    const extraBarH = certSummaryParts.length > 0 ? 11.5 : 7.5;
+    const headerH = 24 + extraBarH;
+
     pdf.setFillColor(18, 103, 189);
     pdf.rect(0, 0, pageW, 24, 'F');
 
@@ -2960,7 +2974,7 @@ async function exportFlightToPdfA4() {
     pdf.setTextColor(255, 255, 255);
     pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(13.5);
-    pdf.text('DroneCheck NL  v1.8', margin + 20, 10.5);
+    pdf.text('DroneCheck NL  v1.9', margin + 20, 10.5);
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(8.5);
     pdf.text('In één oogopslag: vliegen of niet?  ·  Powered by Ed Schipper fotografie & Aerials', margin + 20, 16.5);
@@ -2978,7 +2992,43 @@ async function exportFlightToPdfA4() {
       } catch (_) {}
     }
 
-    const gridTop = 28;
+    // Regel onder de header: RDW exploitantnummer + geldigheidsdatum + gevulde certificaten
+    pdf.setFillColor(240, 246, 252);
+    pdf.rect(0, 24, pageW, extraBarH, 'F');
+    pdf.setDrawColor(18, 103, 189);
+    pdf.setLineWidth(0.35);
+    pdf.line(0, 24 + extraBarH, pageW, 24 + extraBarH);
+
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(7.4);
+    pdf.setTextColor(15, 23, 42);
+    const rdwStatusLabel = hasRdw ? 'JA' : 'NEE';
+    const rdwPrefix = `RDW EXPLOITANTNUMMER ingevuld: ${rdwStatusLabel}   |   Geldigheidsdatum: ${rdwExpFormatted}`;
+    pdf.text(rdwPrefix, margin + 1, 29.0);
+
+    // Klein groen vinkje of rood kruisje naast JA/NEE
+    const markX = margin + pdf.getTextWidth(`RDW EXPLOITANTNUMMER ingevuld: `) + 1;
+    if (hasRdw) {
+      pdf.setFillColor(22, 163, 74);
+      pdf.circle(markX + pdf.getTextWidth('JA') + 2.2, 28.1, 1.35, 'F');
+    } else {
+      pdf.setDrawColor(198, 40, 40);
+      pdf.setLineWidth(0.6);
+      const kx = markX + pdf.getTextWidth('NEE') + 2.2;
+      pdf.line(kx - 1.1, 27.0, kx + 1.1, 29.2);
+      pdf.line(kx - 1.1, 29.2, kx + 1.1, 27.0);
+    }
+
+    if (certSummaryParts.length > 0) {
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(6.6);
+      pdf.setTextColor(24, 52, 76);
+      const certLine = 'Certificaten: ' + certSummaryParts.join('  ||  ');
+      const wrappedCert = pdf.splitTextToSize(certLine, pageW - margin * 2 - 2);
+      pdf.text(wrappedCert.slice(0, 2), margin + 1, 32.8);
+    }
+
+    const gridTop = headerH + 2;
     const gridH = pageH - gridTop - margin;
     const colW = (pageW - margin * 3) / 2;
     const rowH = (gridH - margin) / 2;
@@ -3020,7 +3070,7 @@ async function exportFlightToPdfA4() {
     }
 
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-    const filename = `dronecheck-nl-vlucht-v1.8-${stamp}.pdf`;
+    const filename = `dronecheck-nl-vlucht-v1.9-${stamp}.pdf`;
     pdf.save(filename);
 
     if (statusEl) statusEl.textContent = `PDF opgeslagen in Downloads: ${filename}`;

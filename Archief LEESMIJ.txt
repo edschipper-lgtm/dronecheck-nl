@@ -1,0 +1,1 @@
+DroneCheck NL 2.3. Aeret-kaart als iframe binnen app, met knop voor externe opening indien insluiten door Aeret wordt geblokkeerd. Geen automatische gegevensovername of synchronisatie van GPS-marker. Alle overige functies uit 2.2 blijven behouden. Upload alle bestanden naar GitHub Pages inclusief aeret.js. Live browserwerking niet geverifieerd.

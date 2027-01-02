@@ -2720,6 +2720,89 @@ async function buildBlock2ZonesCanvas() {
     const zMapEl = $('zonesMap');
     drewMap = drawLeafletTilesOntoCanvas(zMapEl, ctx, 18, 66, c.width - 36, 538);
   }
+  // Teken alle kaartlagen (spoor, rijkswegen, luchtruim/NOTAM, GPS-cirkel) uit de live Leaflet-kaart exact mee
+  try {
+    const zMapEl = $('zonesMap');
+    const zMap = window.zonesMapInstance;
+    if (zMap && zMapEl) {
+      const mRect = zMapEl.getBoundingClientRect();
+      const dx = 18, dy = 66, dw = c.width - 36, dh = 538;
+      if (mRect.width > 0 && mRect.height > 0) {
+        const sx = dw / mRect.width;
+        const sy = dh / mRect.height;
+        const toPt = (latlng) => {
+          const p = zMap.latLngToContainerPoint(latlng);
+          return [dx + p.x * sx, dy + p.y * sy];
+        };
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(dx, dy, dw, dh);
+        ctx.clip();
+        zMap.eachLayer(layer => {
+          const opts = layer.options || {};
+          if (typeof L !== 'undefined' && layer instanceof L.Polyline && !(layer instanceof L.Polygon)) {
+            const pts = layer.getLatLngs();
+            const flat = Array.isArray(pts[0]) ? pts.flat() : pts;
+            if (flat.length > 1) {
+              ctx.beginPath();
+              flat.forEach((ll, idx) => {
+                const [px, py] = toPt(ll);
+                if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              });
+              ctx.strokeStyle = opts.color || '#1876dc';
+              ctx.lineWidth = (opts.weight || 3) * 1.1;
+              ctx.globalAlpha = opts.opacity != null ? opts.opacity : 0.9;
+              ctx.setLineDash(opts.dashArray ? String(opts.dashArray).split(',').map(Number).filter(n => !Number.isNaN(n)) : []);
+              ctx.stroke();
+            }
+          } else if (typeof L !== 'undefined' && layer instanceof L.Circle) {
+            const center = layer.getLatLng();
+            const [cx, cy] = toPt(center);
+            const rMeters = layer.getRadius();
+            const edge = L.latLng(center.lat, center.lng + (rMeters / (111320 * Math.cos(center.lat * Math.PI / 180))));
+            const [ex] = toPt(edge);
+            const rPx = Math.abs(ex - cx);
+            if (rPx > 1) {
+              ctx.beginPath();
+              ctx.arc(cx, cy, rPx, 0, Math.PI * 2);
+              if (opts.fillOpacity > 0) {
+                ctx.fillStyle = opts.fillColor || opts.color || '#ef4444';
+                ctx.globalAlpha = opts.fillOpacity;
+                ctx.fill();
+              }
+              ctx.strokeStyle = opts.color || '#c62828';
+              ctx.lineWidth = (opts.weight || 2.5) * 1.05;
+              ctx.globalAlpha = opts.opacity != null ? opts.opacity : 0.95;
+              ctx.setLineDash(opts.dashArray ? String(opts.dashArray).split(',').map(Number).filter(n => !Number.isNaN(n)) : []);
+              ctx.stroke();
+            }
+          } else if (typeof L !== 'undefined' && layer instanceof L.Polygon) {
+            const rings = layer.getLatLngs();
+            const outer = Array.isArray(rings[0]?.[0]) ? rings[0][0] : (Array.isArray(rings[0]) ? rings[0] : rings);
+            if (outer && outer.length > 2) {
+              ctx.beginPath();
+              outer.forEach((ll, idx) => {
+                const [px, py] = toPt(ll);
+                if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              });
+              ctx.closePath();
+              if (opts.fillOpacity > 0) {
+                ctx.fillStyle = opts.fillColor || opts.color || '#dc2626';
+                ctx.globalAlpha = opts.fillOpacity;
+                ctx.fill();
+              }
+              ctx.strokeStyle = opts.color || '#9b1c1c';
+              ctx.lineWidth = (opts.weight || 2.5) * 1.05;
+              ctx.globalAlpha = opts.opacity != null ? opts.opacity : 0.95;
+              ctx.setLineDash(opts.dashArray ? String(opts.dashArray).split(',').map(Number).filter(n => !Number.isNaN(n)) : []);
+              ctx.stroke();
+            }
+          }
+        });
+        ctx.restore();
+      }
+    }
+  } catch (_) {}
   ctx.strokeStyle = '#cbd5e1';
   ctx.lineWidth = 2;
   ctx.strokeRect(18, 66, c.width - 36, 538);
@@ -2946,8 +3029,8 @@ async function exportFlightToPdfA4() {
     const iconImg = await loadImageForCanvas('assets/app-icon.png?v=187');
     const logoImg = await loadImageForCanvas('assets/logo.png');
 
-    const gridTop = (typeof window.renderReportHeaderV212 === 'function')
-      ? window.renderReportHeaderV212(pdf, {
+    const gridTop = (typeof window.renderReportHeaderV213 === 'function')
+      ? window.renderReportHeaderV213(pdf, {
           pageW,
           margin,
           iconImg,
@@ -3008,7 +3091,7 @@ async function exportFlightToPdfA4() {
     }
 
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-    const filename = `dronecheck-nl-vlucht-v2.1.2-${stamp}.pdf`;
+    const filename = `dronecheck-nl-vlucht-v2.1.3-${stamp}.pdf`;
     pdf.save(filename);
 
     if (statusEl) statusEl.textContent = `PDF opgeslagen in Downloads: ${filename}`;

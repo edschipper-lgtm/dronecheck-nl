@@ -1,12 +1,12 @@
-const CACHE = 'dronecheck-v2.1.10-rf3';
+const CACHE = 'dronecheck-v2.1.10-rf4';
 const ASSETS = [
   './',
   'index.html',
-  'app.js?v=73',
-  'report-v2.1.10.js?v=73',
-  'rf-coverage.js?v=73',
+  'app.js?v=74',
+  'report-v2.1.10.js?v=74',
+  'rf-coverage.js?v=74',
   'rf-catalog.json',
-  'map.js?v=73',
+  'map.js?v=74',
   'manifest.webmanifest',
   'assets/drones/mavic4pro.png',
   'assets/drones/avata360.png',
@@ -35,3 +35,4 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
 });
+

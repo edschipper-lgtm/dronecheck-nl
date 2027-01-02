@@ -1,12 +1,12 @@
-const CACHE = 'dronecheck-v2.1.10-rf6';
+const CACHE = 'dronecheck-v2.1.10-rf7';
 const ASSETS = [
   './',
   'index.html',
-  'app.js?v=75',
-  'report-v2.1.10.js?v=75',
-  'rf-coverage.js?v=75',
+  'app.js?v=77',
+  'report-v2.1.10.js?v=77',
+  'rf-coverage.js?v=77',
   'rf-catalog.json',
-  'map.js?v=75',
+  'map.js?v=77',
   'manifest.webmanifest',
   'assets/drones/mavic4pro.png',
   'assets/drones/avata360.png',

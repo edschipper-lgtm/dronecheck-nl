@@ -2974,7 +2974,7 @@ async function exportFlightToPdfA4() {
     pdf.setTextColor(255, 255, 255);
     pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(13.5);
-    pdf.text('DroneCheck NL  v1.9', margin + 20, 10.5);
+    pdf.text('DroneCheck NL  v2.0', margin + 20, 10.5);
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(8.5);
     pdf.text('In één oogopslag: vliegen of niet?  ·  Powered by Ed Schipper fotografie & Aerials', margin + 20, 16.5);
@@ -3033,6 +3033,15 @@ async function exportFlightToPdfA4() {
     const colW = (pageW - margin * 3) / 2;
     const rowH = (gridH - margin) / 2;
 
+    
+    try {
+      const zLat = Number($('lat')?.value), zLon = Number($('lon')?.value), zRad = Number($('radius')?.value) || 1000;
+      if (window.zonesMapInstance && Number.isFinite(zLat) && Number.isFinite(zLon)) {
+        window.zonesMapInstance.setView([zLat, zLon], window.zonesMapInstance.getZoom() || 13, { animate: false });
+        window.zonesMapInstance.invalidateSize(true);
+      }
+    } catch (_) {}
+
     const [c1, c2, c3, c4] = await Promise.all([
       buildBlock1FlightCanvas(iconImg, logoImg),
       buildBlock2ZonesCanvas(),
@@ -3070,7 +3079,7 @@ async function exportFlightToPdfA4() {
     }
 
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-    const filename = `dronecheck-nl-vlucht-v1.9-${stamp}.pdf`;
+    const filename = `dronecheck-nl-vlucht-v2.0-${stamp}.pdf`;
     pdf.save(filename);
 
     if (statusEl) statusEl.textContent = `PDF opgeslagen in Downloads: ${filename}`;
